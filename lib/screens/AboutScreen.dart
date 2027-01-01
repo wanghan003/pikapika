@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pikapika/basic/Cross.dart';
+import 'package:pikapika/basic/config/OnnxModels.dart';
 import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/screens/components/Badge.dart';
 
@@ -77,7 +78,10 @@ class _AboutScreenState extends State<AboutScreen> {
             ),
           ),
           Container(height: 20),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Container(
             padding: const EdgeInsets.only(left: 20, right: 20),
             child: Column(
@@ -89,6 +93,8 @@ class _AboutScreenState extends State<AboutScreen> {
                     height: 1.3,
                   ),
                 ),
+                if (onnxNotice != null)
+                  Text(onnxNotice!, style: const TextStyle(height: 1.3)),
                 Text.rich(
                   TextSpan(
                     children: [
@@ -103,7 +109,10 @@ class _AboutScreenState extends State<AboutScreen> {
               ],
             ),
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Container(
             padding: const EdgeInsets.all(20),
             child: SelectableText(
@@ -113,7 +122,10 @@ class _AboutScreenState extends State<AboutScreen> {
               ),
             ),
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
         ],
       ),
     );
@@ -209,7 +221,10 @@ class _AboutScreenState extends State<AboutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
+        Divider(
+          thickness: 0.6,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+        ),
         Text(tr("screen.about.update_content") + ":"),
         Container(
           padding: const EdgeInsets.all(15),

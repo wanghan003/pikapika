@@ -7,6 +7,7 @@ import 'package:pikapika/basic/Cross.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/Entities.dart';
 import 'package:pikapika/basic/Method.dart';
+import 'package:pikapika/basic/config/ContentConvert.dart';
 import 'package:pikapika/basic/config/AutoDeleteDownloadOnUnfavorite.dart';
 import 'package:pikapika/basic/config/AutoDownloadOnFavorite.dart';
 import 'package:pikapika/basic/config/CopyFullName.dart';
@@ -26,12 +27,22 @@ class ComicInfoCard extends StatefulWidget {
   final bool linkItem;
   final ComicSimple info;
   final bool viewed;
+  final int? viewsCount;
+  final bool? liked;
+  final bool? favourite;
+  final bool flat;
+  final bool showInteractions;
 
   const ComicInfoCard(
     this.info, {
     Key? key,
     this.linkItem = false,
     this.viewed = false,
+    this.viewsCount,
+    this.liked,
+    this.favourite,
+    this.flat = false,
+    this.showInteractions = true,
   }) : super(key: key);
 
   @override
@@ -42,6 +53,8 @@ class _ComicInfoCard extends State<ComicInfoCard> {
   bool _favouriteLoading = false;
   bool _likeLoading = false;
   bool _localFavoriteLoading = false;
+  bool? _liked;
+  bool? _favourite;
   LocalFavoriteComic? _localFavoriteComic;
 
   @override
@@ -85,28 +98,37 @@ class _ComicInfoCard extends State<ComicInfoCard> {
   Widget build(BuildContext context) {
     var info = widget.info;
     var theme = Theme.of(context);
-    var view = info is ComicInfo ? info.viewsCount : 0;
-    bool? like = info is ComicInfo ? info.isLiked : null;
-    bool? favourite = (hideOnlineFavorite || info is! ComicInfo) ? null : info.isFavourite;
+    var view = widget.viewsCount ?? 0;
+    bool? like = _liked ?? widget.liked;
+    bool? favourite = hideOnlineFavorite ? null : (_favourite ?? widget.favourite);
+    final cover = RemoteImage(
+      fileServer: info.thumb.fileServer,
+      path: info.thumb.path,
+      width: imageWidth,
+      height: imageHeight,
+    );
     return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor,
-          ),
-        ),
-      ),
+      margin: widget.flat
+          ? const EdgeInsets.fromLTRB(16, 8, 16, 8)
+          : const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      padding: widget.flat ? EdgeInsets.zero : const EdgeInsets.all(8),
+      decoration: widget.flat
+          ? null
+          : BoxDecoration(
+              color: theme.cardColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.only(right: 10),
-            child: RemoteImage(
-              fileServer: info.thumb.fileServer,
-              path: info.thumb.path,
-              width: imageWidth,
-              height: imageHeight,
-            ),
+            child: widget.flat
+                ? cover
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: cover,
+                  ),
           ),
           Expanded(
             child: Row(
@@ -133,9 +155,9 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                                   confirmCopy(context, info.title);
                                 }
                               },
-                              child: Text(info.title, style: titleStyle),
+                              child: CcText(info.title, style: titleStyle),
                             )
-                          : Text(info.title, style: titleStyle),
+                          : CcText(info.title, style: titleStyle),
                       Container(height: 5),
                       widget.linkItem
                           ? InkWell(
@@ -148,11 +170,12 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                               onLongPress: () {
                                 confirmCopy(context, info.author);
                               },
-                              child: Text(info.author, style: authorStyle),
+                              child: CcText(info.author, style: authorStyle),
                             )
-                          : Text(info.author, style: authorStyle),
+                          : CcText(info.author, style: authorStyle),
                       Container(height: 5),
-                      Text.rich(
+                      CcBuilder(
+                        (context) => Text.rich(
                         widget.linkItem
                             ? TextSpan(
                                 children: [
@@ -164,7 +187,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                                       children: [
                                         const TextSpan(text: ' '),
                                         TextSpan(
-                                          text: e,
+                                          text: ccConvert(e),
                                           recognizer: TapGestureRecognizer()
                                             ..onTap = () => navPushOrReplace(
                                                   context,
@@ -180,7 +203,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                               )
                             : TextSpan(
                                 text:
-                                    "${tr('components.comic_info_card.categories')} : ${info.categories.join(' ')}"),
+                                    "${tr('components.comic_info_card.categories')} : ${info.categories.map(ccConvert).join(' ')}"),
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context)
@@ -189,6 +212,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                               .color!
                               .withAlpha(0xCC),
                         ),
+                      ),
                       ),
                       Container(height: 5),
                       Wrap(
@@ -250,6 +274,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                       buildFinished(info.finished),
                       ...buildViewed(widget.viewed),
                       Expanded(child: Container()),
+                      if (widget.showInteractions) ...[
                       ...(like == null
                           ? []
                           : [
@@ -331,6 +356,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                                 ),
                               ),
                             ]),
+                      ],
                       Container(height: 10),
                     ],
                   ),
@@ -351,7 +377,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
       var rst = await method.switchFavourite(widget.info.id);
       final isNowFavourite = !rst.startsWith("un");
       setState(() {
-        (widget.info as ComicInfo).isFavourite = isNowFavourite;
+        _favourite = isNowFavourite;
       });
       if (isNowFavourite) {
         await _maybeAutoDownloadOnFavorite();
@@ -409,7 +435,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
     try {
       var rst = await method.switchLike(widget.info.id);
       setState(() {
-        (widget.info as ComicInfo).isLiked = !rst.startsWith("un");
+        _liked = !rst.startsWith("un");
       });
     } finally {
       setState(() {
@@ -519,7 +545,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                         final folder = folders[index];
                         return ListTile(
                           leading: const Icon(Icons.folder),
-                          title: Text(folder.name),
+                          title: CcText(folder.name),
                           onTap: () {
                             Navigator.of(context).pop(folder.id);
                           },

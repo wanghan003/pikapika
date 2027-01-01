@@ -65,12 +65,18 @@ class _ProScreenState extends State<ProScreen> {
           ),
           Center(child: Text(_username)),
           Container(height: 20),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Text(tr('screen.pro.power_guide')),
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Row(
             children: [
               Expanded(
@@ -89,14 +95,15 @@ class _ProScreenState extends State<ProScreen> {
                   subtitle: Text(
                     proInfoPat.isPro ? tr('screen.pro.powered') : tr('screen.pro.not_powered'),
                   ),
-                  onTap: () {
-                    defaultToast(context, tr('screen.pro.click_pat_to_change'));
-                  },
+                  onTap: openPat,
                 ),
               ),
             ],
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(tr('screen.pro.i_have_powered')),
             onTap: () async {
@@ -104,13 +111,16 @@ class _ProScreenState extends State<ProScreen> {
                 await method.reloadPro();
                 defaultToast(context, "SUCCESS");
               } catch (e, s) {
-                defaultToast(context, "FAIL");
+                defaultToast(context, _proErrorMessage(e));
               }
               await reloadIsPro();
               setState(() {});
             },
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(tr('screen.pro.i_just_powered')),
             onTap: () async {
@@ -122,7 +132,7 @@ class _ProScreenState extends State<ProScreen> {
                     await method.inputCdKey(code);
                     defaultToast(context, "SUCCESS");
                   } catch (e, s) {
-                    defaultToast(context, "FAIL");
+                    defaultToast(context, _proErrorMessage(e));
                   }
                 }
               }
@@ -130,12 +140,21 @@ class _ProScreenState extends State<ProScreen> {
               setState(() {});
             },
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           const ProServerNameWidget(),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ...patPro(),
-          const Divider(),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
+          const _ReferralTiles(),
         ],
       ),
     );
@@ -192,33 +211,7 @@ class _ProScreenState extends State<ProScreen> {
         ));
       }
       widgets.add(ListTile(
-        onTap: () async {
-          print(jsonEncode(proInfoPat));
-          var choose = await chooseMapDialog<int>(
-            context,
-            {
-              tr('screen.pro.update_pat_status'): 2,
-              tr('screen.pro.bind_to_account'): 3,
-              tr('screen.pro.change_pat_key'): 1,
-              tr('screen.pro.clear_pat_info'): 4,
-            },
-            tr('app.please_select'),
-          );
-          switch (choose) {
-            case 1:
-              addPatAccount();
-              break;
-            case 2:
-              reloadPatAccount();
-              break;
-            case 3:
-              bindThisAccount();
-              break;
-            case 4:
-              clearPat();
-              break;
-          }
-        },
+        onTap: openPat,
         title: Text(tr('screen.pro.pat_membership')),
         subtitle: Text.rich(TextSpan(children: [
           TextSpan(text: text),
@@ -227,9 +220,7 @@ class _ProScreenState extends State<ProScreen> {
       ));
     } else {
       widgets.add(ListTile(
-        onTap: () {
-          addPatAccount();
-        },
+        onTap: openPat,
         title: Text(tr('screen.pro.pat_membership')),
         subtitle: Text(tr('screen.pro.click_to_bind')),
       ));
@@ -237,14 +228,48 @@ class _ProScreenState extends State<ProScreen> {
     return widgets;
   }
 
-  void addPatAccount() async {
-    print(jsonEncode(proInfoPat));
-    String? key = await inputString(context, tr('screen.pro.enter_auth_code'));
-    if (key != null) {
-      await Navigator.of(context)
-          .push(mixRoute(builder: (BuildContext context) {
-        return AccessKeyReplaceScreen(accessKey: key);
-      }));
+  Future<void> openPat() async {
+    if (proInfoPat.accessKey.isEmpty) {
+      await addPatAccount();
+      return;
+    }
+    final choose = await chooseMapDialog<int>(
+      context,
+      {
+        tr('screen.pro.update_pat_status'): 2,
+        tr('screen.pro.bind_to_account'): 3,
+        tr('screen.pro.change_pat_key'): 1,
+        tr('screen.pro.clear_pat_info'): 4,
+      },
+      tr('app.please_select'),
+    );
+    switch (choose) {
+      case 1:
+        await addPatAccount();
+        break;
+      case 2:
+        await reloadPatAccount();
+        break;
+      case 3:
+        await bindThisAccount();
+        break;
+      case 4:
+        await clearPat();
+        break;
+    }
+  }
+
+  Future<void> addPatAccount() async {
+    final key = (await inputString(context, tr('screen.pro.enter_auth_code')))?.trim();
+    if (key == null || key.isEmpty || !mounted) {
+      return;
+    }
+    await Navigator.of(context).push(mixRoute(builder: (BuildContext context) {
+      return AccessKeyReplaceScreen(accessKey: key);
+    }));
+    await reloadIsPro();
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -356,4 +381,156 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
     }
     return _defaultProServerId;
   }
+}
+
+class _ReferralTiles extends StatefulWidget {
+  const _ReferralTiles();
+
+  @override
+  State<_ReferralTiles> createState() => _ReferralTilesState();
+}
+
+class _ReferralTilesState extends State<_ReferralTiles> {
+  String _username = "";
+  String _referrer = "";
+  int _unbindWaitDays = 0;
+  int _campaignStart = 0;
+  int _campaignEnd = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    method.getUsername().then((value) {
+      if (!mounted) return;
+      setState(() {
+        _username = value;
+      });
+    });
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await method.referralCall('{"action":"local"}');
+      if (!mounted || raw.isEmpty) return;
+      _apply(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {}
+  }
+
+  Future<void> _referral(String payload, String ok) async {
+    try {
+      final raw = await method.referralCall(payload);
+      if (!mounted) return;
+      if (raw.isNotEmpty) {
+        _apply(jsonDecode(raw) as Map<String, dynamic>);
+      }
+      defaultToast(context, ok);
+    } catch (e) {
+      if (mounted) defaultToast(context, _referralError(e));
+    }
+  }
+
+  void _apply(Map<String, dynamic> map) {
+    setState(() {
+      _referrer = (map["referrer"] ?? "").toString();
+      _unbindWaitDays = _asInt(map["unbind_wait_days"]);
+      _campaignStart = _asInt(map["campaign_start"]);
+      _campaignEnd = _asInt(map["campaign_end"]);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          title: Text(tr("screen.pro.referrer")),
+          subtitle: Text(_referrer),
+          onTap: () async {
+            if (_username.isEmpty) {
+              defaultToast(context, tr("screen.pro.referrer_login"));
+              return;
+            }
+            if (_referrer.isNotEmpty) return;
+            final name = await inputString(context, tr("screen.pro.enter_referrer"));
+            if (name == null || name.trim().isEmpty) return;
+            await _referral(
+              jsonEncode({"action": "bind", "referrer": name.trim()}),
+              tr("screen.pro.referrer_bound"),
+            );
+          },
+          onLongPress: () async {
+            if (_referrer.isEmpty) return;
+            if (_unbindWaitDays > 0) {
+              defaultToast(context, tr("screen.pro.unbind_wait").replaceAll("{days}", "$_unbindWaitDays"));
+              return;
+            }
+            final ok = await confirmDialog(
+              context,
+              tr("screen.pro.unbind_referrer"),
+              tr("screen.pro.unbind_confirm"),
+            );
+            if (!ok || !context.mounted) return;
+            await _referral('{"action":"unbind"}', tr("screen.pro.referrer_unbound"));
+          },
+        ),
+        ListTile(
+          title: Text(tr("screen.pro.campaign_time")),
+          subtitle: Text(_campaignLabel(_campaignStart, _campaignEnd)),
+        ),
+      ],
+    );
+  }
+}
+
+int _asInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? "") ?? 0;
+}
+
+String _campaignLabel(int start, int end) {
+  if (start <= 0 || end <= 0) return "";
+  String fmt(int seconds) {
+    final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toLocal();
+    String two(int value) => value.toString().padLeft(2, "0");
+    return "${time.year}-${two(time.month)}-${two(time.day)} ${two(time.hour)}:${two(time.minute)}";
+  }
+
+  return "${fmt(start)} — ${fmt(end)}";
+}
+
+String _referralError(Object error) {
+  final text = error.toString();
+  final wait = RegExp(r"REFERRER_UNBIND_WAIT:(\d+)").firstMatch(text);
+  if (wait != null) {
+    return tr("screen.pro.unbind_wait").replaceAll("{days}", wait.group(1)!);
+  }
+  if (text.contains("REFERRER_SELF")) return tr("screen.pro.referrer_self");
+  if (text.contains("REFERRER_LOCKED")) return tr("screen.pro.referrer_already");
+  if (text.contains("REFERRER_MUTUAL")) return tr("screen.pro.referrer_mutual");
+  if (text.contains("REFERRER_NOT_BOUND")) return tr("screen.pro.referrer_not_bound");
+  return text;
+}
+
+String _proErrorMessage(Object e) {
+  var text = e.toString();
+  const prefixes = ['Bad state: ', 'Exception: ', 'Error: '];
+  for (final prefix in prefixes) {
+    if (text.startsWith(prefix)) {
+      text = text.substring(prefix.length);
+      break;
+    }
+  }
+  text = text.trim();
+  if (text.isEmpty) {
+    text = 'SERVER_FAILED';
+  }
+  final key = 'screen.pro.error.$text';
+  final translated = tr(key);
+  if (translated != key) {
+    return translated;
+  }
+  return text;
 }
