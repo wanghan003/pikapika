@@ -93,9 +93,16 @@
     "interaction": "交互",
     "reading": "阅读",
     "download": "下载",
+    "auto_download_on_favorite": "收藏时自动下载",
+    "disable_auto_download_on_mobile": "移动网络下收藏时不自动下载",
+    "auto_delete_download_on_unfavorite": "取消收藏时自动删除下载",
     "web_server": "启动Web服务器",
     "web_server_subtitle": "让局域网内的设备通过浏览器看下载的漫画",
     "sync": "同步",
+    "history_sync": "历史记录同步",
+    "local_favorite_sync_title": "本地收藏夹同步",
+    "use_local_favorite": "使用本地收藏夹",
+    "use_local_favorite_desc": "在本地管理收藏，支持文件夹分类",
     "account": "账户",
     "modify_password": "修改密码",
     "ebook": "电纸书",
@@ -133,6 +140,9 @@
     },
     "categories_sort": {
       "title": "首页分类排序"
+    },
+    "categories_hidden": {
+      "title": "隐藏首页分类"
     },
     "chooser_root": {
       "title": "文件夹选择器根路径",
@@ -218,6 +228,9 @@
     "auto_full_screen": {
       "title": "进入阅读器自动全屏"
     },
+    "auto_full_screen_on_forward": {
+      "title": "前进时自动全屏"
+    },
     "ignore_info_history": {
       "title": "详情页不计入历史记录"
     },
@@ -238,6 +251,14 @@
     },
     "hidden_sub_icon": {
       "title": "隐藏订阅功能"
+    },
+    "hide_online_favorite": {
+      "title": "隐藏在线收藏",
+      "desc": "隐藏在线收藏入口与收藏按钮"
+    },
+    "tag_favorite": {
+      "title": "标签收藏",
+      "desc": "在个人页面显示标签收藏, 并可在漫画详情页长按标签进行收藏"
     },
     "hidden_words": {
       "title": "根据关键词隐藏",
@@ -276,7 +297,17 @@
       "sync_success": "同步成功",
       "sync_failed": "同步失败",
       "auto_sync": "自动同步历史记录到本地",
-      "auto_sync_desc": "开启后每次打开应用会自动备份历史记录"
+      "auto_sync_desc": "开启后每次打开应用会自动备份历史记录",
+      "choose_dir": "选择目录",
+      "clear_path": "清除路径",
+      "clear_path_desc": "确定要清除路径吗？"
+    },
+    "local_favorite_sync": {
+      "auto_sync": "自动同步本地收藏夹",
+      "auto_sync_desc": "使用WebDAV自动同步本地收藏夹",
+      "manual_sync": "手动同步本地收藏夹",
+      "sync_success": "同步成功",
+      "sync_failed": "同步失败"
     },
     "no_animation": {
       "title": "取消翻页动画（点按屏幕、音量键、键盘）"
@@ -316,8 +347,25 @@
       "right_to_left": "从右到左"
     },
     "reader_scroll_by_screen_percentage": {
-      "title": "自由放大阅读器翻页距离",
+      "title": "按距离翻页长度",
       "screen_size": "屏幕尺寸"
+    },
+    "web_toon_scroll_mode": {
+      "title": "WebToon 翻页模式",
+      "choose": "选择 WebToon 翻页模式",
+      "image": "图片",
+      "screen": "距离"
+    },
+    "reader_zoom": {
+      "out_title": "缩小倍数（最小缩放）",
+      "in_title": "放大倍数（最大缩放）",
+      "double_tap_title": "双击缩放倍数"
+    },
+    "drag_region_lock": {
+      "title": "锁定拖动边界"
+    },
+    "gesture_speed": {
+      "title": "手势速度倍率"
     },
     "reader_slider_position": {
       "title": "滚动条的位置",
@@ -412,6 +460,7 @@
     },
     "webdav": {
       "title": "WebDav",
+      "not_set": "未设置",
       "path": "WebDav 路径",
       "path_hint": "请输入WebDav 路径",
       "username": "WebDav 用户名",
@@ -425,6 +474,58 @@
       "sync_success": "同步成功",
       "sync_failed": "同步失败"
     }    
+  },
+  "local_favorite": {
+    "title": "本地收藏夹",
+    "all_folders": "全部",
+    "new_folder": "新建文件夹",
+    "select_mode": "多选",
+    "cancel_select_mode": "退出多选",
+    "select_all": "全选",
+    "delete_folder": "删除文件夹",
+    "move_to_folder": "移动到文件夹",
+    "remove_selected": "移除选中收藏",
+    "remove_selected_confirm": "确认从本地收藏夹中移除选中的漫画？",
+    "remove_selected_success": "已移除",
+    "remove_selected_failed": "移除失败",
+    "select_comics": "请先选择漫画",
+    "folder_limit_reached": "免费版最多创建3个文件夹，升级Pro解锁无限制",
+    "batch_download": "批量下载",
+    "select_folder": "选择文件夹",
+    "folder_name": "文件夹名称",
+    "delete_confirm": "确认删除文件夹？",
+    "empty_folder": "暂无收藏",
+    "no_folders": "还没有文件夹，请先创建",
+    "remove_confirm_title": "取消收藏",
+    "remove_confirm_content": "确定要从本地收藏夹中移除这部漫画吗？",
+    "remove_failed": "取消收藏失败",
+    "load_failed": "加载失败",
+    "add_success": "已添加到本地收藏夹",
+    "add_failed": "添加失败",
+    "create_folder_failed": "创建文件夹失败",
+    "create_success": "创建成功",
+    "delete_success": "删除成功",
+    "delete_failed": "删除失败",
+    "move_success": "移动成功",
+    "move_failed": "移动失败",
+    "select_comics_to_download": "请选择要下载的漫画",
+    "download_started": "开始下载",
+    "download_failed": "下载失败"
+  },
+  "tag_favorite": {
+    "title": "标签收藏",
+    "no_tags": "暂无收藏的标签",
+    "delete": "删除收藏",
+    "delete_confirm": "确定要删除这个标签收藏吗？",
+    "add_favorite": "收藏标签",
+    "remove_favorite": "取消收藏标签",
+    "added": "已收藏",
+    "removed": "已取消收藏",
+    "select_mode": "多选",
+    "cancel_select": "退出多选",
+    "select_all": "全选",
+    "delete_selected": "删除选中",
+    "delete_selected_confirm": "确定要删除选中的标签收藏吗？"
   },
   "screen": {
     "about": {
@@ -457,6 +558,9 @@
     },
     "categories": {
       "search_hint": "搜索"
+    },
+    "categories_hidden": {
+      "title": "隐藏首页分类"
     },
     "clean": {
       "title": "清理",
@@ -723,7 +827,7 @@
       "bind_account_time": "绑定账号时间",
       "rebind_time": "可以换绑时间",
       "power_features": "发电小功能: 多线程下载 / 批量导入导出下载",
-      "power_guide": "去\"关于\"界面找到维护地址可获得发电指引\n\n  \"我曾经发过电\"可同步相应发电状态\n  \"我刚才发了电\"兑换神秘代码\n  \"发电方式\"可以在网络不通时尝试更换\n  \"PAT入会\"是独立的发电方式"
+      "power_guide": "去\"关于\"界面找到维护地址可获得发电指引\n\n  \"我曾经发过电\"可同步相应发电状态\n  \"我刚才发了电\"兑换神秘代码\n  \"PAT入会\"是独立的发电方式\n  更换\"发电方式\"可能解决FAIL问题"
     },
     "rankings": {
       "title": "排行榜",
@@ -809,7 +913,11 @@
       "clear_one_desc": "将会同时删除浏览进度!",
       "clear_selected": "您要清除选中的浏览记录吗? ",
       "clear_selected_desc": "将会同时删除浏览进度!",
-      "categories": "分类"
+      "categories": "分类",
+      "pin": "置顶",
+      "unpin": "取消置顶",
+      "pin_actions": "置顶操作",
+      "delete": "删除"
     },
     "web_server": {
       "title": "下载 - Web服务器",

@@ -93,6 +93,9 @@
     "interaction": "交互",
     "reading": "閱讀",
     "download": "下載",
+    "auto_download_on_favorite": "收藏時自動下載",
+    "disable_auto_download_on_mobile": "行動網路下收藏時不自動下載",
+    "auto_delete_download_on_unfavorite": "取消收藏時自動刪除下載",
     "web_server": "啟動Web伺服器",
     "web_server_subtitle": "讓局域網內的設備通過瀏覽器看下載的漫畫",
     "sync": "同步",
@@ -133,6 +136,9 @@
     },
     "categories_sort": {
       "title": "首頁分類排序"
+    },
+    "categories_hidden": {
+      "title": "隱藏首頁分類"
     },
     "chooser_root": {
       "title": "文件夾選擇器根路徑",
@@ -218,6 +224,9 @@
     "auto_full_screen": {
       "title": "進入閱讀器自動全屏"
     },
+    "auto_full_screen_on_forward": {
+      "title": "前進時自動全螢幕"
+    },
     "ignore_info_history": {
       "title": "詳情頁不計入歷史記錄"
     },
@@ -238,6 +247,14 @@
     },
     "hidden_sub_icon": {
       "title": "隱藏訂閱功能"
+    },
+    "hide_online_favorite": {
+      "title": "隱藏線上收藏",
+      "desc": "隱藏線上收藏入口與收藏按鈕"
+    },
+    "tag_favorite": {
+      "title": "標籤收藏",
+      "desc": "在個人頁面顯示標籤收藏, 並可在漫畫詳情頁長按標籤進行收藏"
     },
     "hidden_words": {
       "title": "根據關鍵詞隱藏",
@@ -276,7 +293,21 @@
       "sync_success": "同步成功",
       "sync_failed": "同步失敗",
       "auto_sync": "自動同步歷史記錄到本地",
-      "auto_sync_desc": "開啟後每次打開應用會自動備份歷史記錄"
+      "auto_sync_desc": "開啟後每次打開應用會自動備份歷史記錄",
+      "choose_dir": "選擇目錄",
+      "clear_path": "清除路徑",
+      "clear_path_desc": "確定要清除路徑嗎？"
+    },
+    "history_sync": "歷史記錄同步",
+    "local_favorite_sync_title": "本地收藏夾同步",
+    "use_local_favorite": "使用本地收藏夾",
+    "use_local_favorite_desc": "在本地管理收藏，支援資料夾分類",
+    "local_favorite_sync": {
+      "auto_sync": "自動同步本地收藏夾",
+      "auto_sync_desc": "使用WebDAV自動同步本地收藏夾",
+      "manual_sync": "手動同步本地收藏夾",
+      "sync_success": "同步成功",
+      "sync_failed": "同步失敗"
     },
     "no_animation": {
       "title": "取消翻頁動畫（點按屏幕、音量鍵、鍵盤）"
@@ -316,8 +347,25 @@
       "right_to_left": "從右到左"
     },
     "reader_scroll_by_screen_percentage": {
-      "title": "自由放大閱讀器翻頁距離",
+      "title": "按距離翻頁長度",
       "screen_size": "屏幕尺寸"
+    },
+    "web_toon_scroll_mode": {
+      "title": "WebToon 翻頁模式",
+      "choose": "選擇 WebToon 翻頁模式",
+      "image": "圖片",
+      "screen": "距離"
+    },
+    "reader_zoom": {
+      "out_title": "縮小倍數（最小縮放）",
+      "in_title": "放大倍數（最大縮放）",
+      "double_tap_title": "雙擊縮放倍數"
+    },
+    "drag_region_lock": {
+      "title": "鎖定拖動邊界"
+    },
+    "gesture_speed": {
+      "title": "手勢速度倍率"
     },
     "reader_slider_position": {
       "title": "滾動條的位置",
@@ -412,6 +460,7 @@
     },
     "webdav": {
       "title": "WebDav",
+      "not_set": "未設置",
       "path": "WebDav 路徑",
       "path_hint": "請輸入WebDav 路徑",
       "username": "WebDav 用戶名",
@@ -425,6 +474,58 @@
       "sync_success": "同步成功",
       "sync_failed": "同步失敗"
     }
+  },
+  "local_favorite": {
+    "title": "本地收藏夾",
+    "all_folders": "全部",
+    "new_folder": "新建資料夾",
+    "select_mode": "多選",
+    "cancel_select_mode": "退出多選",
+    "select_all": "全選",
+    "delete_folder": "刪除資料夾",
+    "move_to_folder": "移動到資料夾",
+    "remove_selected": "移除選中收藏",
+    "remove_selected_confirm": "確認從本地收藏夾中移除選中的漫畫？",
+    "remove_selected_success": "已移除",
+    "remove_selected_failed": "移除失敗",
+    "select_comics": "請先選擇漫畫",
+    "folder_limit_reached": "免費版最多建立3個資料夾，升級Pro解鎖無限制",
+    "batch_download": "批次下載",
+    "select_folder": "選擇資料夾",
+    "folder_name": "資料夾名稱",
+    "delete_confirm": "確認刪除資料夾？",
+    "empty_folder": "暫無收藏",
+    "no_folders": "還沒有資料夾，請先建立",
+    "remove_confirm_title": "取消收藏",
+    "remove_confirm_content": "確定要從本地收藏夾中移除這部漫畫嗎？",
+    "remove_failed": "取消收藏失敗",
+    "load_failed": "載入失敗",
+    "add_success": "已新增到本地收藏夾",
+    "add_failed": "新增失敗",
+    "create_folder_failed": "建立資料夾失敗",
+    "create_success": "建立成功",
+    "delete_success": "刪除成功",
+    "delete_failed": "刪除失敗",
+    "move_success": "移動成功",
+    "move_failed": "移動失敗",
+    "select_comics_to_download": "請選擇要下載的漫畫",
+    "download_started": "開始下載",
+    "download_failed": "下載失敗"
+  },
+  "tag_favorite": {
+    "title": "標籤收藏",
+    "no_tags": "暫無收藏的標籤",
+    "delete": "刪除收藏",
+    "delete_confirm": "確定要刪除這個標籤收藏嗎？",
+    "add_favorite": "收藏標籤",
+    "remove_favorite": "取消收藏標籤",
+    "added": "已收藏",
+    "removed": "已取消收藏",
+    "select_mode": "多選",
+    "cancel_select": "退出多選",
+    "select_all": "全選",
+    "delete_selected": "刪除選中",
+    "delete_selected_confirm": "確定要刪除選中的標籤收藏嗎？"
   },
   "screen": {
     "about": {
@@ -457,6 +558,9 @@
     },
     "categories": {
       "search_hint": "搜索"
+    },
+    "categories_hidden": {
+      "title": "隱藏首頁分類"
     },
     "clean": {
       "title": "清理",
@@ -723,7 +827,7 @@
       "bind_account_time": "綁定賬號時間",
       "rebind_time": "可以換綁時間",
       "power_features": "發電小功能: 多線程下載 / 批量導入導出下載",
-      "power_guide": "去\"關於\"界面找到維護地址可獲得發電指引\n\n  \"我曾經發過電\"可同步相應發電狀態\n  \"我剛才發了電\"兌換神秘代碼\n  \"發電方式\"可以在網絡不通時嘗試更換\n  \"PAT入會\"是獨立的發電方式"
+      "power_guide": "去\"關於\"界面找到維護地址可獲得發電指引\n\n  \"我曾經發過電\"可同步相應發電狀態\n  \"我剛才發了電\"兌換神秘代碼\n  \"PAT入會\"是獨立的發電方式\n  更換\"發電方式\"可能解決FAIL問題"
     },
     "rankings": {
       "title": "排行榜",
@@ -809,7 +913,11 @@
       "clear_one_desc": "將會同時刪除瀏覽進度!",
       "clear_selected": "您要清除選中的瀏覽記錄嗎? ",
       "clear_selected_desc": "將會同時刪除瀏覽進度!",
-      "categories": "分類"
+      "categories": "分類",
+      "pin": "置頂",
+      "unpin": "取消置頂",
+      "pin_actions": "置頂操作",
+      "delete": "刪除"
     },
     "web_server": {
       "title": "下載 - Web服務器",

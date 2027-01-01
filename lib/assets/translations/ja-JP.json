@@ -93,6 +93,9 @@
     "interaction": "インタラクション",
     "reading": "読書",
     "download": "ダウンロード",
+    "auto_download_on_favorite": "お気に入り時に自動ダウンロード",
+    "disable_auto_download_on_mobile": "モバイル通信時は自動ダウンロードしない",
+    "auto_delete_download_on_unfavorite": "お気に入り解除で自動削除",
     "web_server": "ウェブサーバー",
     "web_server_subtitle": "ローカルネットワーク内のデバイスがブラウザを通じてダウンロードした漫画を閲覧できるようにします",
     "sync": "同期",
@@ -133,6 +136,9 @@
     },
     "categories_sort": {
       "title": "カテゴリソート"
+    },
+    "categories_hidden": {
+      "title": "カテゴリを非表示"
     },
     "chooser_root": {
       "title": "フォルダセレクタルートパス",
@@ -218,6 +224,9 @@
     "auto_full_screen": {
       "title": "リーダーに入ったら自動フルスクリーン"
     },
+    "auto_full_screen_on_forward": {
+      "title": "前へ進むときに自動全画面表示"
+    },
     "ignore_info_history": {
       "title": "詳細ページの履歴記録を除外"
     },
@@ -238,6 +247,14 @@
     },
     "hidden_sub_icon": {
       "title": "購読機能を非表示"
+    },
+    "hide_online_favorite": {
+      "title": "オンライン收藏を隠す",
+      "desc": "オンライン收藏の入口と收藏ボタンを隠す"
+    },
+    "tag_favorite": {
+      "title": "タグお気に入り",
+      "desc": "個人ページにタグお気に入りを表示し, 漫画詳細ページでタグを長押ししてお気に入りに追加できます"
     },
     "hidden_words": {
       "title": "キーワードで非表示",
@@ -276,7 +293,21 @@
       "sync_success": "同期成功",
       "sync_failed": "同期失敗",
       "auto_sync": "履歴をローカルに自動同期",
-      "auto_sync_desc": "アプリケーションを開いた後、履歴が自動的にバックアップされます"
+      "auto_sync_desc": "アプリケーションを開いた後、履歴が自動的にバックアップされます",
+      "choose_dir": "ディレクトリを選択",
+      "clear_path": "パスをクリア",
+      "clear_path_desc": "パスをクリアしますか？"
+    },
+    "history_sync": "履歴同期",
+    "local_favorite_sync_title": "ローカル收藏同期",
+    "use_local_favorite": "ローカル收藏を使用",
+    "use_local_favorite_desc": "ローカルで收藏を管理し、フォルダー分類に対応",
+    "local_favorite_sync": {
+      "auto_sync": "ローカル收藏を自動同期",
+      "auto_sync_desc": "WebDAVでローカル收藏を自動同期",
+      "manual_sync": "ローカル收藏を手動同期",
+      "sync_success": "同期成功",
+      "sync_failed": "同期失敗"
     },
     "no_animation": {
       "title": "ページアニメーションをキャンセル（画面タップ、音量キー、キーボード）"
@@ -316,8 +347,25 @@
       "right_to_left": "右から左へ"
     },
     "reader_scroll_by_screen_percentage": {
-      "title": "フリーズームリーダーページ距離",
+      "title": "距離でページをめくる長さ",
       "screen_size": "画面サイズ"
+    },
+    "web_toon_scroll_mode": {
+      "title": "WebToon ページめくりモード",
+      "choose": "WebToon ページめくりモードを選択",
+      "image": "画像",
+      "screen": "距離"
+    },
+    "reader_zoom": {
+      "out_title": "縮小倍率（最小ズーム）",
+      "in_title": "拡大倍率（最大ズーム）",
+      "double_tap_title": "ダブルタップズーム倍率"
+    },
+    "drag_region_lock": {
+      "title": "ドラッグ境界をロック"
+    },
+    "gesture_speed": {
+      "title": "ジェスチャー速度倍率"
     },
     "reader_slider_position": {
       "title": "スライダー位置",
@@ -412,6 +460,7 @@
     },
     "webdav": {
       "title": "WebDav",
+      "not_set": "未設定",
       "path": "WebDav パス",
       "path_hint": "WebDav パスを入力してください",
       "username": "WebDav ユーザー名",
@@ -425,6 +474,58 @@
       "sync_success": "同期成功",
       "sync_failed": "同期失敗"
     }
+  },
+  "local_favorite": {
+    "title": "ローカル收藏",
+    "all_folders": "すべて",
+    "new_folder": "新しいフォルダー",
+    "select_mode": "選択",
+    "cancel_select_mode": "選択を終了",
+    "select_all": "すべて選択",
+    "delete_folder": "フォルダーを削除",
+    "move_to_folder": "フォルダーへ移動",
+    "remove_selected": "選択した收藏を削除",
+    "remove_selected_confirm": "選択した漫画をローカル收藏から削除しますか？",
+    "remove_selected_success": "削除しました",
+    "remove_selected_failed": "削除に失敗しました",
+    "select_comics": "先に漫画を選択してください",
+    "folder_limit_reached": "無料版は最大3つのフォルダーまでです。Proにアップグレードすると無制限になります",
+    "batch_download": "一括ダウンロード",
+    "select_folder": "フォルダーを選択",
+    "folder_name": "フォルダー名",
+    "delete_confirm": "フォルダーを削除しますか？",
+    "empty_folder": "まだ收藏がありません",
+    "no_folders": "フォルダーがありません。先に作成してください",
+    "remove_confirm_title": "收藏から削除",
+    "remove_confirm_content": "この漫画をローカル收藏から削除しますか？",
+    "remove_failed": "削除に失敗しました",
+    "load_failed": "読み込みに失敗しました",
+    "add_success": "ローカル收藏に追加しました",
+    "add_failed": "追加に失敗しました",
+    "create_folder_failed": "フォルダー作成に失敗しました",
+    "create_success": "作成しました",
+    "delete_success": "削除しました",
+    "delete_failed": "削除に失敗しました",
+    "move_success": "移動しました",
+    "move_failed": "移動に失敗しました",
+    "select_comics_to_download": "ダウンロードする漫画を選択してください",
+    "download_started": "ダウンロードを開始しました",
+    "download_failed": "ダウンロードに失敗しました"
+  },
+  "tag_favorite": {
+    "title": "タグお気に入り",
+    "no_tags": "お気に入りのタグはまだありません",
+    "delete": "お気に入りを削除",
+    "delete_confirm": "このタグのお気に入りを削除しますか？",
+    "add_favorite": "タグをお気に入りに追加",
+    "remove_favorite": "タグのお気に入りを解除",
+    "added": "お気に入りに追加しました",
+    "removed": "お気に入りを解除しました",
+    "select_mode": "複数選択",
+    "cancel_select": "複数選択を終了",
+    "select_all": "すべて選択",
+    "delete_selected": "選択項目を削除",
+    "delete_selected_confirm": "選択したタグのお気に入りを削除しますか？"
   },
   "screen": {
     "about": {
@@ -457,6 +558,9 @@
     },
     "categories": {
       "search_hint": "検索"
+    },
+    "categories_hidden": {
+      "title": "カテゴリを非表示"
     },
     "clean": {
       "title": "クリーン",
@@ -593,7 +697,7 @@
       "multi_select_operation": "複数選択操作",
       "download_list": "ダウンロードリスト",
       "search": "検索",
-      "select_folder": "フォルダを選択",
+      "select_folder": "フォルダーを選択",
       "download_already_in_delete_queue": "ダウンロードはすでに削除キューにあります",
       "import": "インポート",
       "export": "エクスポート",
@@ -723,7 +827,7 @@
       "bind_account_time": "アカウントのバインド時間",
       "rebind_time": "再バインド可能時間",
       "power_features": "パワー機能：マルチスレッドダウンロード/一括インポート/エクスポートダウンロード",
-      "power_guide": "「バージョン情報」ページに移動して、パワーガイドのメンテナンスアドレスを見つけてください\n\n  「以前にパワーオンしました」は対応するパワーステータスを同期できます\n  「ちょうどパワーオンしました」は神秘的なコードを交換します\n  「パワー方法」はネットワークが機能していないときに変更できます\n  「PATメンバーシップ」は独立したパワー方法です"
+      "power_guide": "「バージョン情報」ページに移動して、パワーガイドのメンテナンスアドレスを見つけてください\n\n  「以前にパワーオンしました」は対応するパワーステータスを同期できます\n  「ちょうどパワーオンしました」は神秘的なコードを交換します\n  「PATメンバーシップ」は独立したパワー方法です\n  「パワー方法」を変更するとFAILが解決する場合があります"
     },
     "rankings": {
       "title": "ランキング",
@@ -809,7 +913,11 @@
       "clear_one_desc": "読書の進捗も削除されます！",
       "clear_selected": "選択した閲覧履歴をクリアしますか？",
       "clear_selected_desc": "読書の進捗も削除されます！",
-      "categories": "カテゴリ"
+      "categories": "カテゴリ",
+      "pin": "ピン留め",
+      "unpin": "ピン留め解除",
+      "pin_actions": "ピン留め操作",
+      "delete": "削除"
     },
     "web_server": {
       "title": "ダウンロード - Webサーバー",

@@ -62,3 +62,8 @@ ios/build/
 /lib/assets/version.txt
 go.work
 
+# FVM Version Cache
+.fvm/
+
+tmp/
+.tmp/

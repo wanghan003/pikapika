@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -30,6 +29,26 @@ class Method {
       "name": propertyName,
       "defaultValue": defaultValue,
     });
+  }
+
+  /// 远程推荐链接（来自 pikapika-config）
+  Future<Map<String, String>> configLinks() async {
+    final rsp = await _flatInvoke("configLinks", "");
+    final decoded = jsonDecode(rsp);
+    if (decoded is! Map) {
+      return {};
+    }
+    return decoded.map((key, value) => MapEntry("$key", "$value"));
+  }
+
+  /// 应用配置（版本信息、下载地址等）
+  Future<Map<String, dynamic>> appConfig() async {
+    final rsp = await _flatInvoke("appConfig", "");
+    final decoded = jsonDecode(rsp);
+    if (decoded is! Map) {
+      return {};
+    }
+    return Map<String, dynamic>.from(decoded);
   }
 
   /// 保存配置文件
@@ -375,6 +394,14 @@ class Method {
   /// 删除一个漫画的浏览记录
   Future<dynamic> deleteViewLog(String id) {
     return _flatInvoke("deleteViewLog", id);
+  }
+
+  /// comicId 可以是单个 id，也可以是逗号分隔的多个 id
+  Future<dynamic> setViewLogPinned(String comicId, bool pinned) {
+    return _flatInvoke("setViewLogPinned", {
+      "comicId": comicId,
+      "pinned": pinned,
+    });
   }
 
   /// 删除一个漫画的浏览记录
@@ -991,6 +1018,14 @@ class Method {
     return _flatInvoke("reloadPro", "");
   }
 
+  Future<String> getProServerName() async {
+    return await _flatInvoke("getProServerName", "");
+  }
+
+  Future setProServerName(String serverName) {
+    return _flatInvoke("setProServerName", serverName);
+  }
+
   Future inputCdKey(String cdKey) {
     return _flatInvoke("inputCdKey", cdKey);
   }
@@ -1109,14 +1144,6 @@ class Method {
     return _flatInvoke("clearPat", "");
   }
 
-  Future<String> getProServerName() async {
-    return await _flatInvoke("getProServerName", "");
-  }
-
-  Future<dynamic> setProServerName(String serverName) {
-    return _flatInvoke("setProServerName", serverName);
-  }
-
   /// 加载已订阅
   Future<ComicSubscribe?> loadSubscribed(String comicId) async {
     String data = await _flatInvoke("loadSubscribed", comicId);
@@ -1155,5 +1182,94 @@ class Method {
   Future<List<String>> fontList() async {
     return await _channel.invokeMethod(
         "fontList", {}).then((value) => List.of(value).cast<String>());
+  }
+
+  // 本地收藏夹方法
+  Future<LocalFavoriteFolder> createLocalFavoriteFolder(String name) async {
+    String data =
+        await _flatInvoke("createLocalFavoriteFolder", {"name": name});
+    return LocalFavoriteFolder.fromJson(jsonDecode(data));
+  }
+
+  Future updateLocalFavoriteFolder(LocalFavoriteFolder folder) async {
+    return _flatInvoke("updateLocalFavoriteFolder", folder.toJson());
+  }
+
+  Future deleteLocalFavoriteFolder(String folderId) async {
+    return _flatInvoke("deleteLocalFavoriteFolder", folderId);
+  }
+
+  Future<LocalFavoriteFolder> getLocalFavoriteFolder(String folderId) async {
+    String data = await _flatInvoke("getLocalFavoriteFolder", folderId);
+    return LocalFavoriteFolder.fromJson(jsonDecode(data));
+  }
+
+  Future<List<LocalFavoriteFolder>> listLocalFavoriteFolders() async {
+    String data = await _flatInvoke("listLocalFavoriteFolders", "");
+    List list = jsonDecode(data);
+    return list.map((e) => LocalFavoriteFolder.fromJson(e)).toList();
+  }
+
+  Future<int> countLocalFavoriteFolders() async {
+    String data = await _flatInvoke("countLocalFavoriteFolders", "");
+    return int.parse(data);
+  }
+
+  Future addLocalFavoriteComic(String comicId, String folderId,
+      {String info = ""}) async {
+    return _flatInvoke("addLocalFavoriteComic", {
+      "comicId": comicId,
+      "folderId": folderId,
+      "info": info,
+    });
+  }
+
+  Future removeLocalFavoriteComic(String comicId) async {
+    return _flatInvoke("removeLocalFavoriteComic", comicId);
+  }
+
+  Future moveLocalFavoriteComics(List<String> comicIds, String folderId) async {
+    return _flatInvoke("moveLocalFavoriteComics", {
+      "comicIds": comicIds,
+      "folderId": folderId,
+    });
+  }
+
+  Future<LocalFavoriteComic?> getLocalFavoriteComic(String comicId) async {
+    try {
+      String data = await _flatInvoke("getLocalFavoriteComic", comicId);
+      if (data == "") {
+        return null;
+      }
+      return LocalFavoriteComic.fromJson(jsonDecode(data));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<List<LocalFavoriteComic>> listLocalFavoriteComics(
+      String folderId) async {
+    String data =
+        await _flatInvoke("listLocalFavoriteComics", {"folderId": folderId});
+    List list = jsonDecode(data);
+    return list.map((e) => LocalFavoriteComic.fromJson(e)).toList();
+  }
+
+  Future<List<LocalFavoriteComic>> listAllLocalFavoriteComics() async {
+    String data = await _flatInvoke("listAllLocalFavoriteComics", "");
+    List list = jsonDecode(data);
+    return list.map((e) => LocalFavoriteComic.fromJson(e)).toList();
+  }
+
+  Future mergeLocalFavoritesFromWebDav(
+    String webdavRoot,
+    String webdavUsername,
+    String webdavPassword,
+  ) async {
+    return _flatInvoke("mergeLocalFavoritesFromWebDav", {
+      "webdavRoot": webdavRoot,
+      "webdavUsername": webdavUsername,
+      "webdavPassword": webdavPassword,
+    });
   }
 }

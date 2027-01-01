@@ -1,22 +1,19 @@
 import 'dart:async' show Future;
-import 'dart:convert';
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pikapika/basic/Common.dart';
+import 'package:pikapika/basic/Cross.dart';
 
 import '../Method.dart';
 import 'IgnoreUpgradeConfirm.dart';
-import 'IsPro.dart';
 
-const repoOwnerUrl = "https://api.github.com/repos/ComicSparks/glxx/releases/tags/pikapika";
-const _versionUrl =
-    "https://api.github.com/repos/OWNER/pikapika/releases/latest";
 const _versionAssets = 'lib/assets/version.txt';
 
 late String _version;
 String? _latestVersion;
 String? _latestVersionInfo;
+String? _downloadUrl;
 
 Future initVersion() async {
   // 当前版本
@@ -39,6 +36,10 @@ String? latestVersion() {
 
 String? latestVersionInfo() {
   return _latestVersionInfo;
+}
+
+String? downloadUrl() {
+  return _downloadUrl;
 }
 
 Future autoCheckNewVersion() {
@@ -65,36 +66,119 @@ bool dirtyVersion() {
 // maybe exception
 Future _versionCheck() async {
   if (!dirtyVersion()) {
-    // 检查更新只能使用defaultHttpClient, 而不能使用pika的client, 否则会 "tls handshake failure"
-    var owner = jsonDecode(await method.defaultHttpClientGet(repoOwnerUrl))["body"].toString().trim();
-    var json = jsonDecode(await method.defaultHttpClientGet(_versionUrl.replaceAll("OWNER", owner)));
-    if (json["name"] != null) {
-      String latestVersion = (json["name"]);
-      if (latestVersion != _version) {
+    var config = await method.appConfig();
+    if (config["latestVersion"] != null) {
+      String latestVersion = config["latestVersion"];
+      if (latestVersion != _version && _isServerNewer(_version, latestVersion)) {
         _latestVersion = latestVersion;
-        _latestVersionInfo = json["body"] ?? "";
+        _latestVersionInfo = config["changeLog"] ?? "";
+        _downloadUrl = config["downloadUrl"];
+      } else {
+        _latestVersion = null;
+        _latestVersionInfo = null;
+        _downloadUrl = null;
       }
+    } else {
+      _latestVersion = null;
+      _latestVersionInfo = null;
+      _downloadUrl = null;
     }
   } // else dirtyVersion
   versionEvent.broadcast();
 }
 
+bool _isServerNewer(String current, String latest) {
+  final c = _SemVer.parse(current);
+  final l = _SemVer.parse(latest);
+  if (c == null || l == null) return false;
+  if (l.major != c.major) return l.major > c.major;
+  if (l.minor != c.minor) return l.minor > c.minor;
+  return l.patch > c.patch;
+}
+
 var _display = true;
 
 void versionPop(BuildContext context) {
-  if (latestVersion() != null && _display && !ignoreUpgradeConfirm) {
-    _display = false;
-    TopConfirm.topConfirm(
-      context,
-      "发现新版本",
-      "发现新版本 ${latestVersion()} , 请到关于页面更新",
+  final latest = latestVersion();
+  if (latest == null || !_display) {
+    return;
+  }
+
+  final force = _isForceUpgrade(currentVersion(), latest);
+  if (!force || ignoreUpgradeConfirm) {
+    return;
+  }
+
+  _display = false;
+  TopConfirm.topConfirm(
+    context,
+    "发现新版本",
+    force ? "发现新版本 $latest，请立即更新后继续使用" : "发现新版本 $latest，建议更新",
+    force: force,
+    primaryText: "去下载",
+    onPrimary: () async {
+      _openRelease(context);
+    },
+  );
+}
+
+class _SemVer {
+  final int major;
+  final int minor;
+  final int patch;
+
+  const _SemVer(this.major, this.minor, this.patch);
+
+  static _SemVer? parse(String input) {
+    // todo remove first v
+    if (input.startsWith('v')) {
+      input = input.substring(1);
+    }
+    final regExp = RegExp(r'^(\d+)\.(\d+)\.(\d+)$');
+    final m = regExp.firstMatch(input);
+    if (m == null) return null;
+    return _SemVer(
+      int.parse(m.group(1)!),
+      int.parse(m.group(2)!),
+      int.parse(m.group(3)!),
     );
+  }
+
+  @override
+  String toString() {
+    return '$major.$minor.$patch'; 
+  }
+}
+
+bool _isForceUpgrade(String current, String latest) {
+  print("checking force upgrade...");
+  print("current version string: $current, latest version string: $latest");
+  final c = _SemVer.parse(current);
+  final l = _SemVer.parse(latest);
+  print("current version: $c, latest version: $l");
+  if (c == null || l == null) return false;
+
+  if (l.major != c.major) return true;
+  if (l.minor != c.minor) return true;
+  return false;
+}
+
+Future<void> _openRelease(BuildContext context) async {
+  try {
+    if (_downloadUrl != null && _downloadUrl!.isNotEmpty) {
+      await openUrl(_downloadUrl!);
+    }
+  } catch (_) {
+    defaultToast(context, "下载失败");
   }
 }
 
 class TopConfirm {
   static topConfirm(BuildContext context, String title, String message,
-      {Function()? afterIKnown}) {
+      {bool force = false,
+      String primaryText = "朕知道了",
+      Future<void> Function()? onPrimary,
+      Function()? afterIKnown}) {
     late OverlayEntry overlayEntry;
     overlayEntry = OverlayEntry(builder: (BuildContext context) {
       return LayoutBuilder(
@@ -143,9 +227,15 @@ class TopConfirm {
                           elevation: 0,
                           color: Colors.black.withOpacity(.1),
                           onPressed: () {
-                            overlayEntry.remove();
+                            if (onPrimary != null) {
+                              onPrimary();
+                            }
+                            if (!force) {
+                              overlayEntry.remove();
+                            }
+                            afterIKnown?.call();
                           },
-                          child: const Text("朕知道了"),
+                          child: Text(primaryText),
                         ),
                         Container(height: 30),
                       ],
@@ -159,9 +249,7 @@ class TopConfirm {
         },
       );
     });
-    OverlayState? overlay = Overlay.of(context);
-    if (overlay != null) {
-      overlay.insert(overlayEntry);
-    }
+    final overlay = Overlay.of(context);
+    overlay?.insert(overlayEntry);
   }
 }

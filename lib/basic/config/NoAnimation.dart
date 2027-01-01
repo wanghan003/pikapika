@@ -16,6 +16,11 @@ bool noAnimation() {
   return _noAnimation;
 }
 
+Future<void> setNoAnimation(bool value) async {
+  await method.saveProperty(_propertyName, "$value");
+  _noAnimation = value;
+}
+
 Widget noAnimationSetting() {
   return StatefulBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {

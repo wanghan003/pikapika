@@ -7,7 +7,6 @@ import 'package:event/event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_styled_toast/flutter_styled_toast.dart';
-import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:pikapika/basic/Common.dart';
@@ -15,11 +14,16 @@ import 'package:pikapika/basic/Cross.dart';
 import 'package:pikapika/basic/Entities.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/basic/config/Address.dart';
+import 'package:pikapika/basic/config/AutoFullScreen.dart';
+import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
+import 'package:pikapika/basic/config/CategoriesColumnCount.dart';
 import 'package:pikapika/basic/config/FullScreenAction.dart';
 import 'package:pikapika/basic/config/ImageAddress.dart';
 import 'package:pikapika/basic/config/ImageFilter.dart';
 import 'package:pikapika/basic/config/KeyboardController.dart';
 import 'package:pikapika/basic/config/NoAnimation.dart';
+import 'package:pikapika/basic/config/DragRegionLock.dart';
+import 'package:pikapika/basic/config/GestureSpeed.dart';
 import 'package:pikapika/basic/config/Quality.dart';
 import 'package:pikapika/basic/config/ReaderDirection.dart';
 import 'package:pikapika/basic/config/ReaderSliderPosition.dart';
@@ -29,13 +33,16 @@ import 'package:pikapika/basic/config/ThreeKeepRight.dart';
 import 'package:pikapika/basic/config/VolumeController.dart';
 import 'package:pikapika/screens/components/PkzImages.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zoomable_positioned_list/zoomable_positioned_list.dart' as zoomable;
+import 'gesture_zoom_box.dart';
 import '../../basic/config/IconLoading.dart';
 import '../../basic/config/ReaderBackgroundColor.dart';
 import '../../basic/config/ReaderScrollByScreenPercentage.dart';
+import '../../basic/config/WebToonScrollMode.dart';
+import '../../basic/config/ReaderZoomScale.dart';
 import '../../basic/config/UseApiLoadImage.dart';
 import '../../basic/config/VolumeNextChapter.dart';
 import '../FilePhotoViewScreen.dart';
-import 'gesture_zoom_box.dart';
 
 import 'Images.dart';
 
@@ -110,6 +117,15 @@ class PkzFile {
   final String path;
 
   PkzFile(this.pkzPath, this.path);
+}
+
+class ImageReaderItemPosition {
+  final int index;
+  final double itemLeadingEdge;
+  final double itemTrailingEdge;
+
+  ImageReaderItemPosition(
+      this.index, this.itemLeadingEdge, this.itemTrailingEdge);
 }
 
 class ReaderImageInfo {
@@ -225,8 +241,8 @@ class _ImageReaderContent extends StatefulWidget {
         return _WebToonZoomReaderState();
       case ReaderType.GALLERY:
         return _GalleryReaderState();
-      case ReaderType.WEB_TOON_FREE_ZOOM:
-        return _ListViewReaderState();
+      // case ReaderType.WEB_TOON_FREE_ZOOM:
+      //   return _ListViewReaderState();
       case ReaderType.TWO_PAGE_GALLERY:
         return _TwoPageGalleryReaderState();
       default:
@@ -276,8 +292,88 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
 
   void _needScrollBackward();
 
+  double? get _remainingScrollHeight => null;
+
   // 记录了是否切换了音量
   late bool _listVolume;
+  
+  // 屏幕上的多个块的信息
+  List<ImageReaderItemPosition> _currentPositions = [];
+
+  void _onPositionsChange(List<ImageReaderItemPosition> positions) {
+    if (positions.isEmpty) return;
+    _currentPositions = positions;
+    var first = positions.reduce((a, b) => a.index < b.index ? a : b);
+    _onCurrentChange(first.index);
+  }
+
+  void _commonWebToonScrollForward(
+    Function(double offset) animateScroll,
+    Function(int index) jumpTo,
+  ) {
+    if (currentWebToonScrollMode() == WebToonScrollMode.SCREEN) {
+      double s;
+      if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
+        s = MediaQuery.of(context).size.height;
+      } else {
+        s = MediaQuery.of(context).size.width;
+      }
+      var scrollSize = s * readerScrollByScreenPercentage;
+      animateScroll(scrollSize);
+    } else {
+      if (_currentPositions.isNotEmpty) {
+        var min =
+            _currentPositions.reduce((a, b) => a.index < b.index ? a : b);
+        var max =
+            _currentPositions.reduce((a, b) => a.index > b.index ? a : b);
+        if (min.index != max.index) {
+          // 多个图片
+          // 只要最后一个图片没有显示完全, 就把最后一个图片对齐
+          if (max.itemTrailingEdge > 1) {
+            jumpTo(max.index);
+          } else {
+            jumpTo(max.index + 1);
+          }
+        } else {
+          // 一个图片
+          jumpTo(max.index + 1);
+        }
+      } else {
+        jumpTo(_current + 1);
+      }
+    }
+  }
+
+  void _commonWebToonScrollBackward(
+    Function(double offset) animateScroll,
+    Function(int index) jumpTo,
+  ) {
+    if (currentWebToonScrollMode() == WebToonScrollMode.SCREEN) {
+      double s;
+      if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
+        s = MediaQuery.of(context).size.height;
+      } else {
+        s = MediaQuery.of(context).size.width;
+      }
+      var scrollSize = s * readerScrollByScreenPercentage;
+      animateScroll(-scrollSize);
+    } else {
+      if (_currentPositions.isNotEmpty) {
+        var min =
+            _currentPositions.reduce((a, b) => a.index < b.index ? a : b);
+        // 第一张图片没有显示的部分超过10像素则对齐, 否则要显示更上一张
+        var leading = min.itemLeadingEdge;
+        var height = MediaQuery.of(context).size.height;
+        if (leading < 0 && leading.abs() * height > 10) {
+          jumpTo(min.index);
+        } else {
+          jumpTo(min.index - 1);
+        }
+      } else {
+        jumpTo(_current - 1);
+      }
+    }
+  }
 
   // 和初始化与翻页有关
 
@@ -306,7 +402,10 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
       var event = args.key;
       switch (event) {
         case "UP":
-          if (ReaderType.WEB_TOON_FREE_ZOOM == currentReaderType()) {
+          if (ReaderType.WEB_TOON == currentReaderType() ||
+              // ReaderType.WEB_TOON_FREE_ZOOM == currentReaderType() ||
+              (ReaderType.WEB_TOON_ZOOM == currentReaderType() &&
+                  currentWebToonScrollMode() == WebToonScrollMode.SCREEN)) {
             _needScrollBackward();
             break;
           }
@@ -315,8 +414,31 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
           }
           break;
         case "DOWN":
-          if (ReaderType.WEB_TOON_FREE_ZOOM == currentReaderType()) {
+          if (currentAutoFullScreenOnForward() && !widget.struct.fullScreen) {
+            widget.struct.onFullScreenChange(true);
+          }
+          if (ReaderType.WEB_TOON == currentReaderType() ||
+              // ReaderType.WEB_TOON_FREE_ZOOM == currentReaderType() ||
+              (ReaderType.WEB_TOON_ZOOM == currentReaderType() &&
+                  currentWebToonScrollMode() == WebToonScrollMode.SCREEN)) {
             _needScrollForward();
+            if ((_remainingScrollHeight ?? 10000) < 100) {
+              if (volumeNextChapter()) {
+                final now = DateTime.now().millisecondsSinceEpoch;
+                if (_noticeTime + 3000 > now) {
+                  if (_hasNextEp()) {
+                    _onNextAction();
+                  } else {
+                    defaultToast(context,
+                        tr('components.image_reader.already_at_the_end'));
+                  }
+                } else {
+                  _noticeTime = now;
+                  defaultToast(context,
+                      tr('components.image_reader.click_to_next_chapter'));
+                }
+              }
+            }
             break;
           }
           int point = 1;
@@ -332,29 +454,11 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
                 if (_hasNextEp()) {
                   _onNextAction();
                 } else {
-                  showToast(
-                    tr('components.image_reader.already_at_the_end'),
-                    position: StyledToastPosition.center,
-                    animation: StyledToastAnimation.scale,
-                    reverseAnimation: StyledToastAnimation.fade,
-                    duration: const Duration(seconds: 3),
-                    animDuration: const Duration(milliseconds: 300),
-                    curve: Curves.elasticOut,
-                    reverseCurve: Curves.linear,
-                  );
+                  defaultToast(context, tr('components.image_reader.already_at_the_end'));
                 }
               } else {
                 _noticeTime = now;
-                showToast(
-                  tr('components.image_reader.click_to_next_chapter'),
-                  position: StyledToastPosition.center,
-                  animation: StyledToastAnimation.scale,
-                  reverseAnimation: StyledToastAnimation.fade,
-                  duration: const Duration(seconds: 3),
-                  animDuration: const Duration(milliseconds: 300),
-                  curve: Curves.elasticOut,
-                  reverseCurve: Curves.linear,
-                );
+                defaultToast(context, tr('components.image_reader.click_to_next_chapter'));
               }
             }
           }
@@ -368,6 +472,7 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   late int _startIndex;
   late int _current;
   late int _slider;
+  bool? _hasNextEpCache;
 
   void _initCurrent() {
     if (widget.struct.initPosition != null &&
@@ -461,9 +566,10 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
                         Container(width: 10),
                         Expanded(
                           child:
-                              widget.pagerType != ReaderType.WEB_TOON_FREE_ZOOM
-                                  ? _buildSliderBottom()
-                                  : Container(),
+                          //widget.pagerType != ReaderType.WEB_TOON_FREE_ZOOM
+                            //      ?
+                              _buildSliderBottom()
+                              //    : Container(),
                         ),
                         Container(width: 10),
                         IconButton(
@@ -817,9 +923,10 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   }
 
   Future _onChooseEp() async {
-    showMaterialModalBottomSheet(
+    showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xAA000000),
+      isScrollControlled: true,
       builder: (context) {
         return SizedBox(
           height: MediaQuery.of(context).size.height * (.45),
@@ -838,9 +945,10 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
     final currentQuality = currentQualityCode();
     final cReaderSliderPosition = currentReaderSliderPosition();
     //
-    await showMaterialModalBottomSheet(
+    await showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xAA000000),
+      isScrollControlled: true,
       builder: (context) {
         return SizedBox(
           height: MediaQuery.of(context).size.height * (.45),
@@ -851,6 +959,7 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
         );
       },
     );
+    setState(() {});
     if (widget.pagerDirection != gReaderDirection ||
         widget.pagerType != currentReaderType() ||
         currentQuality != currentQualityCode() ||
@@ -878,15 +987,26 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   }
 
   Future _onNextAction() async {
-    if (widget.struct.epNameMap.containsKey(widget.struct.epOrder + 1)) {
+    if (_hasNextEp()) {
       widget.struct.onChangeEp(widget.struct.epOrder + 1);
     } else {
       defaultToast(context, tr('components.image_reader.already_at_the_end'));
     }
   }
 
-  bool _hasNextEp() =>
-      widget.struct.epNameMap.containsKey(widget.struct.epOrder + 1);
+  bool _hasNextEp() {
+    if (_hasNextEpCache != null) {
+      return _hasNextEpCache!;
+    }
+    for (var element in widget.struct.epNameMap.keys) {
+      if (element > widget.struct.epOrder) {
+        _hasNextEpCache = true;
+        return true;
+      }
+    }
+    _hasNextEpCache = false;
+    return false;
+  }
 
   double _topBarHeight() => Scaffold.of(context).appBarMaxHeight ?? 0;
 
@@ -956,122 +1076,285 @@ class _SettingPanelState extends State<_SettingPanel> {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      padding: const EdgeInsets.all(15),
       children: [
-        Row(
-          children: [
-            _bottomIcon(
-              icon: Icons.crop_sharp,
-              title: gReaderDirectionName(),
-              onPressed: () async {
-                await choosePagerDirection(context);
-                setState(() {});
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.view_day_outlined,
-              title: currentReaderTypeName(),
-              onPressed: () async {
-                await choosePagerType(context);
-                setState(() {});
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.image_aspect_ratio_outlined,
-              title: currentQualityName(),
-              onPressed: () async {
-                await chooseQuality(context);
-                setState(() {});
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.control_camera_outlined,
-              title: currentFullScreenActionName(),
-              onPressed: () async {
-                await chooseFullScreenAction(context);
-                setState(() {});
-              },
-            ),
-          ],
+        _chooseTile(
+          icon: Icons.crop_sharp,
+          title: tr("settings.reader_direction.title"),
+          value: gReaderDirectionName(),
+          onTap: () async {
+            await choosePagerDirection(context);
+            setState(() {});
+          },
         ),
-        Row(
-          children: [
-            _bottomIcon(
-              icon: Icons.share,
-              title: currentAddressName(),
-              onPressed: () async {
-                await chooseAddressAndSwitch(context);
-                setState(() {});
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.image_search,
-              title: currentImageAddressName(),
-              onPressed: () async {
-                await chooseImageAddress(context);
-                setState(() {});
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.network_ping,
-              title: currentUseApiLoadImageName(),
-              onPressed: () {
-                chooseUseApiLoadImage(context);
-              },
-            ),
-            _bottomIcon(
-              icon: Icons.refresh,
-              title: tr('components.image_reader.reload_page'),
-              onPressed: () {
-                Navigator.of(context).pop();
-                widget.onReloadEp();
-              },
-            ),
-          ],
+        _chooseTile(
+          icon: Icons.view_day_outlined,
+          title: tr("settings.reader_type.title"),
+          value: currentReaderTypeName(),
+          onTap: () async {
+            await choosePagerType(context);
+            setState(() {});
+          },
         ),
-        // Row(children: [
-        //   _bottomIcon(
-        //     icon: Icons.file_download,
-        //     title: "下载本作",
-        //     onPressed: widget.onDownload,
-        //   ),
-        // ]),
+        _chooseTile(
+          icon: Icons.image_aspect_ratio_outlined,
+          title: tr("settings.quality.title"),
+          value: currentQualityName(),
+          onTap: () async {
+            await chooseQuality(context);
+            setState(() {});
+          },
+        ),
+        _chooseTile(
+          icon: Icons.control_camera_outlined,
+          title: tr("settings.full_screen_action.title"),
+          value: currentFullScreenActionName(),
+          onTap: () async {
+            await chooseFullScreenAction(context);
+            setState(() {});
+          },
+        ),
+        const Divider(color: Colors.white24),
+        _chooseTile(
+          icon: Icons.swap_vert,
+          title: tr("settings.web_toon_scroll_mode.title"),
+          value: currentWebToonScrollModeName(),
+          onTap: () async {
+            await chooseWebToonScrollMode(context);
+            setState(() {});
+          },
+        ),
+        _sliderTile(
+          icon: Icons.straighten,
+          title: tr("settings.reader_scroll_by_screen_percentage.title"),
+          valueLabel:
+              "${currentReaderScrollByScreenPercentage()}%${tr("settings.reader_scroll_by_screen_percentage.screen_size")}",
+          min: 5,
+          max: 110,
+          divisions: 110 - 5,
+          value: currentReaderScrollByScreenPercentage().toDouble(),
+          onChanged: (v) async {
+            await setReaderScrollByScreenPercentage(v.toInt());
+            setState(() {});
+          },
+        ),
+        const Divider(color: Colors.white24),
+        _sliderTile(
+          icon: Icons.zoom_out_map,
+          title: tr("settings.reader_zoom.out_title"),
+          valueLabel: "${readerZoomMinScale.toStringAsFixed(1)}x",
+          min: 0.1,
+          max: 1.0,
+          divisions: 9,
+          value: readerZoomMinScale.clamp(0.1, 1.0).toDouble(),
+          onChanged: (v) async {
+            final newValue = (v * 10).roundToDouble() / 10;
+            await setReaderZoomMinScale(newValue);
+            setState(() {});
+          },
+        ),
+        _sliderTile(
+          icon: Icons.zoom_in,
+          title: tr("settings.reader_zoom.in_title"),
+          valueLabel: "${readerZoomMaxScale.toStringAsFixed(1)}x",
+          min: 1.0,
+          max: 30.0,
+          divisions: 29,
+          value: readerZoomMaxScale.clamp(1.0, 30.0).toDouble(),
+          onChanged: (v) async {
+            final newValue = v.roundToDouble();
+            await setReaderZoomMaxScale(newValue);
+            setState(() {});
+          },
+        ),
+        _sliderTile(
+          icon: Icons.touch_app,
+          title: tr("settings.reader_zoom.double_tap_title"),
+          valueLabel: "${readerZoomDoubleTapScale.toStringAsFixed(1)}x",
+          min: 1.5,
+          max: 5.0,
+          divisions: 7,
+          value: readerZoomDoubleTapScale.clamp(1.5, 5.0).toDouble(),
+          onChanged: (v) async {
+            final newValue = (v * 2).roundToDouble() / 2;
+            await setReaderZoomDoubleTapScale(newValue);
+            setState(() {});
+          },
+        ),
+        _switchTile(
+          icon: Icons.border_inner,
+          title: tr('settings.drag_region_lock.title'),
+          value: dragRegionLock(),
+          onChanged: (v) async {
+            await setDragRegionLock(v);
+            setState(() {});
+          },
+        ),
+        _sliderTile(
+          icon: Icons.speed,
+          title: tr('settings.gesture_speed.title'),
+          valueLabel: "${currentGestureSpeed().toStringAsFixed(1)}x",
+          min: 0.1,
+          max: 5.0,
+          divisions: 49,
+          value: currentGestureSpeed(),
+          onChanged: (v) async {
+            await setGestureSpeed(v);
+            setState(() {});
+          },
+        ),
+        _switchTile(
+          icon: Icons.arrow_downward,
+          title: tr("settings.auto_full_screen_on_forward.title"),
+          value: currentAutoFullScreenOnForward(),
+          onChanged: (v) async {
+            await setAutoFullScreenOnForward(v);
+            setState(() {});
+          },
+        ),
+        const Divider(color: Colors.white24),
+        _chooseTile(
+          icon: Icons.share,
+          title: tr('net.address'),
+          value: currentAddressName(),
+          onTap: () async {
+            await chooseAddressAndSwitch(context);
+            setState(() {});
+          },
+        ),
+        _chooseTile(
+          icon: Icons.image_search,
+          title: tr('settings.image_address.title'),
+          value: currentImageAddressName(),
+          onTap: () async {
+            await chooseImageAddress(context);
+            setState(() {});
+          },
+        ),
+        _chooseTile(
+          icon: Icons.network_ping,
+          title: tr('net.use_api_load_image'),
+          value: currentUseApiLoadImageName(),
+          onTap: () async {
+            await chooseUseApiLoadImage(context);
+            setState(() {});
+          },
+        ),
+        const Divider(color: Colors.white24),
+        _switchTile(
+          icon: Icons.access_time_filled_outlined,
+          title: tr('settings.no_animation.title'),
+          value: noAnimation(),
+          onChanged: (v) async {
+            await setNoAnimation(v);
+            setState(() {});
+          },
+        ),
+        _actionTile(
+          icon: Icons.refresh,
+          title: tr('components.image_reader.reload_page'),
+          onTap: () {
+            Navigator.of(context).pop();
+            widget.onReloadEp();
+          },
+        ),
       ],
     );
   }
 
-  Widget _bottomIcon({
+  Widget _chooseTile({
     required IconData icon,
     required String title,
-    required void Function() onPressed,
+    required String value,
+    required FutureOr<void> Function() onTap,
   }) {
-    return Expanded(
-      child: Center(
-        child: Column(
-          children: [
-            IconButton(
-              iconSize: 55,
-              icon: Column(
-                children: [
-                  Container(height: 3),
-                  Icon(
-                    icon,
-                    size: 25,
-                    color: Colors.white,
-                  ),
-                  Container(height: 3),
-                  Text(
-                    title,
-                    style: const TextStyle(color: Colors.white, fontSize: 10),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                  ),
-                  Container(height: 3),
-                ],
-              ),
-              onPressed: onPressed,
-            )
-          ],
-        ),
+    return ListTile(
+      leading: Icon(icon, color: Colors.white),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 100),
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, color: Colors.white70),
+        ],
+      ),
+      onTap: () async => await onTap(),
+    );
+  }
+
+  Widget _actionTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: Colors.white),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
+      trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+      onTap: onTap,
+    );
+  }
+
+  Widget _switchTile({
+    required IconData icon,
+    required String title,
+    required bool value,
+    required FutureOr<void> Function(bool) onChanged,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: Colors.white),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
+      trailing: Switch(
+        value: value,
+        onChanged: (v) async => await onChanged(v),
+        activeColor: Theme.of(context).colorScheme.secondary,
+      ),
+    );
+  }
+
+  Widget _sliderTile({
+    required IconData icon,
+    required String title,
+    required String valueLabel,
+    required double min,
+    required double max,
+    required int divisions,
+    required double value,
+    required FutureOr<void> Function(double) onChanged,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: Colors.white),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
+      subtitle: Row(
+        children: [
+          Expanded(
+            child: Slider(
+              min: min,
+              max: max,
+              divisions: divisions,
+              value: value,
+              onChanged: (v) async => await onChanged(v),
+            ),
+          ),
+          SizedBox(
+            width: 50,
+            child: Text(
+              valueLabel,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1082,8 +1365,11 @@ class _SettingPanelState extends State<_SettingPanel> {
 class _WebToonReaderState extends _ImageReaderContentState {
   var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
   late final List<Size?> _trueSizes = [];
-  late final ItemScrollController _itemScrollController;
-  late final ItemPositionsListener _itemPositionsListener;
+  late final zoomable.ItemScrollController _itemScrollController;
+  late final zoomable.ItemPositionsListener _itemPositionsListener;
+  late final zoomable.ScrollOffsetController _scrollOffsetController;
+  late final zoomable.ScrollOffsetListener _scrollOffsetListener;
+  StreamSubscription<double>? _scrollOffsetSubscription;
 
   @override
   void initState() {
@@ -1100,23 +1386,47 @@ class _WebToonReaderState extends _ImageReaderContentState {
         _trueSizes.add(null);
       }
     }
-    _itemScrollController = ItemScrollController();
-    _itemPositionsListener = ItemPositionsListener.create();
+    _itemScrollController = zoomable.ItemScrollController();
+    _itemPositionsListener = zoomable.ItemPositionsListener.create();
     _itemPositionsListener.itemPositions.addListener(_onListCurrentChange);
+    _scrollOffsetController = zoomable.ScrollOffsetController();
+    _scrollOffsetListener = zoomable.ScrollOffsetListener.create();
+    _scrollOffsetSubscription = _scrollOffsetListener.changes.listen(_onScroll);
     super.initState();
+  }
+
+  void _onScroll(double delta) {
+    if (currentAutoFullScreenOnForward() && !widget.struct.fullScreen) {
+      if (delta > 0) {
+        widget.struct.onFullScreenChange(true);
+      }
+    }
+  }
+
+  @override
+  double? get _remainingScrollHeight {
+    try {
+      return _scrollOffsetController.maxScrollExtent -
+          _scrollOffsetController.offset;
+    } catch (e) {
+      return null;
+    }
   }
 
   @override
   void dispose() {
     _itemPositionsListener.itemPositions.removeListener(_onListCurrentChange);
+    _scrollOffsetSubscription?.cancel();
     super.dispose();
   }
 
   void _onListCurrentChange() {
-    var to = _itemPositionsListener.itemPositions.value.first.index;
-    // 包含一个下一章, 假设5张图片 0,1,2,3,4 length=5, 下一章=5
-    if (to >= 0 && to < widget.struct.images.length) {
-      super._onCurrentChange(to);
+    var positions = _itemPositionsListener.itemPositions.value;
+    if (positions.isNotEmpty) {
+      super._onPositionsChange(positions
+          .map((e) => ImageReaderItemPosition(
+              e.index, e.itemLeadingEdge, e.itemTrailingEdge))
+          .toList());
     }
   }
 
@@ -1139,10 +1449,40 @@ class _WebToonReaderState extends _ImageReaderContentState {
   }
 
   @override
-  void _needScrollForward() {}
+  void _needScrollForward() {
+    _commonWebToonScrollForward(
+      (offset) {
+        _scrollOffsetController.animateScroll(
+          offset: offset,
+          duration: noAnimation()
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      },
+      (index) {
+        _needJumpTo(index, true);
+      },
+    );
+  }
 
   @override
-  void _needScrollBackward() {}
+  void _needScrollBackward() {
+    _commonWebToonScrollBackward(
+      (offset) {
+        _scrollOffsetController.animateScroll(
+          offset: offset,
+          duration: noAnimation()
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      },
+      (index) {
+        _needJumpTo(index, true);
+      },
+    );
+  }
 
   @override
   Widget _buildViewer() {
@@ -1229,7 +1569,10 @@ class _WebToonReaderState extends _ImageReaderContentState {
             ));
           }
         }
-        return ScrollablePositionedList.builder(
+        return zoomable.ZoomablePositionedList.builder(
+          enableZoom: false,
+          scrollOffsetController: _scrollOffsetController,
+          scrollOffsetListener: _scrollOffsetListener,
           initialScrollIndex: super._startIndex,
           scrollDirection:
               widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM
@@ -1250,7 +1593,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
           itemPositionsListener: _itemPositionsListener,
           itemCount: widget.struct.images.length + 1,
           itemBuilder: (BuildContext context, int index) {
-            if (widget.struct.images.length == index) {
+            if (index >= widget.struct.images.length) {
               return _buildNextEp();
             }
             return _images[index];
@@ -1442,25 +1785,14 @@ class _WebToonReaderImageState extends State<_WebToonReaderImage> {
 
 ///////////////////////////////////////////////////////////////////////////////
 
-class _WebToonZoomReaderState extends _WebToonReaderState {
-  @override
-  Widget _buildList() {
-    return GestureZoomBox(child: super._buildList());
-  }
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-class _ListViewReaderState extends _ImageReaderContentState
-    with SingleTickerProviderStateMixin {
-  final List<Size?> _trueSizes = [];
-  final _transformationController = TransformationController();
-  late TapDownDetails _doubleTapDetails;
-  late final _animationController = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 100),
-  );
-  late final _scrollController = ScrollController();
+class _WebToonZoomReaderState extends _ImageReaderContentState {
+  var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
+  late final List<Size?> _trueSizes = [];
+  late final zoomable.ItemScrollController _itemScrollController;
+  late final zoomable.ScrollOffsetController _scrollOffsetController;
+  late final zoomable.ItemPositionsListener _itemPositionsListener;
+  late final zoomable.ScrollOffsetListener _scrollOffsetListener;
+  StreamSubscription<double>? _scrollOffsetSubscription;
 
   @override
   void initState() {
@@ -1477,7 +1809,295 @@ class _ListViewReaderState extends _ImageReaderContentState
         _trueSizes.add(null);
       }
     }
+    _itemScrollController = zoomable.ItemScrollController();
+    _scrollOffsetController = zoomable.ScrollOffsetController();
+    _itemPositionsListener = zoomable.ItemPositionsListener.create();
+    _itemPositionsListener.itemPositions.addListener(_onListCurrentChange);
+    _scrollOffsetListener = zoomable.ScrollOffsetListener.create();
+    _scrollOffsetSubscription = _scrollOffsetListener.changes.listen(_onScroll);
     super.initState();
+  }
+
+  void _onScroll(double delta) {
+    if (currentAutoFullScreenOnForward() && !widget.struct.fullScreen) {
+      if (delta > 0) {
+        widget.struct.onFullScreenChange(true);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _itemPositionsListener.itemPositions.removeListener(_onListCurrentChange);
+    _scrollOffsetSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _onListCurrentChange() {
+    var positions = _itemPositionsListener.itemPositions.value;
+    if (positions.isNotEmpty) {
+      super._onPositionsChange(positions
+          .map((e) => ImageReaderItemPosition(
+              e.index, e.itemLeadingEdge, e.itemTrailingEdge))
+          .toList());
+    }
+  }
+
+  @override
+  void _needJumpTo(int index, bool animation) {
+    if (noAnimation() || animation == false) {
+      _itemScrollController.jumpTo(
+        index: index,
+      );
+    } else {
+      if (DateTime.now().millisecondsSinceEpoch < _controllerTime) {
+        return;
+      }
+      _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
+      _itemScrollController.scrollTo(
+        index: index,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+  }
+
+  @override
+  void _needScrollForward() {
+    _commonWebToonScrollForward(
+      (offset) {
+        _scrollOffsetController.animateScroll(
+          offset: offset,
+          duration: noAnimation()
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      },
+      (index) {
+        _needJumpTo(index, true);
+      },
+    );
+  }
+
+  @override
+  void _needScrollBackward() {
+    _commonWebToonScrollBackward(
+      (offset) {
+        _scrollOffsetController.animateScroll(
+          offset: offset,
+          duration: noAnimation()
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      },
+      (index) {
+        _needJumpTo(index, true);
+      },
+    );
+  }
+
+  @override
+  double? get _remainingScrollHeight {
+    try {
+      return _scrollOffsetController.maxScrollExtent -
+          _scrollOffsetController.offset;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  @override
+  Widget _buildViewer() {
+    return Container(
+      decoration: BoxDecoration(
+        color: readerBackgroundColorObj,
+      ),
+      child: _buildList(),
+    );
+  }
+
+  Widget _buildList() {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        List<Widget> _images = [];
+        for (var index = 0; index < widget.struct.images.length; index++) {
+          late Size renderSize;
+          if (_trueSizes[index] != null) {
+            if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
+              renderSize = Size(
+                constraints.maxWidth,
+                constraints.maxWidth *
+                    _trueSizes[index]!.height /
+                    _trueSizes[index]!.width,
+              );
+            } else {
+              var maxHeight = constraints.maxHeight -
+                  super._topBarHeight() -
+                  super._bottomBarHeight() -
+                  MediaQuery.of(context).padding.bottom;
+              renderSize = Size(
+                maxHeight *
+                    _trueSizes[index]!.width /
+                    _trueSizes[index]!.height,
+                maxHeight,
+              );
+            }
+          } else {
+            if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
+              renderSize = Size(constraints.maxWidth, constraints.maxWidth / 2);
+            } else {
+              renderSize =
+                  Size(constraints.maxWidth / 2, constraints.maxHeight);
+            }
+          }
+          var currentIndex = index;
+          onTrueSize(Size size) {
+            setState(() {
+              _trueSizes[currentIndex] = size;
+            });
+          }
+
+          var e = widget.struct.images[index];
+          if (e.pkzFile != null) {
+            _images.add(_WebToonPkzImage(
+              width: e.width!,
+              height: e.height!,
+              format: e.format!,
+              size: renderSize,
+              onTrueSize: onTrueSize,
+              pkzFile: e.pkzFile!,
+            ));
+          } else if (e.downloadLocalPath != null) {
+            _images.add(_WebToonDownloadImage(
+              fileServer: e.fileServer,
+              path: e.path,
+              localPath: e.downloadLocalPath!,
+              fileSize: e.fileSize!,
+              width: e.width!,
+              height: e.height!,
+              format: e.format!,
+              size: renderSize,
+              onTrueSize: onTrueSize,
+            ));
+          } else {
+            _images.add(_WebToonRemoteImage(
+              e.fileServer,
+              e.path,
+              renderSize,
+              onTrueSize,
+            ));
+          }
+        }
+        return zoomable.ZoomablePositionedList.builder(
+          gestureSpeed: currentGestureSpeed(),
+          dragRegionLock: dragRegionLock(),
+          scrollOffsetListener: _scrollOffsetListener,
+          minScale: readerZoomMinScale,
+          maxScale: readerZoomMaxScale,
+          doubleTapScale: readerZoomDoubleTapScale,
+          doubleTapAnimationDuration: noAnimation()
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          enableDoubleTapZoom: widget.fullScreenAction !=
+                  FullScreenAction.TOUCH_DOUBLE &&
+              widget.fullScreenAction != FullScreenAction.TOUCH_DOUBLE_ONCE_NEXT,
+          initialScrollIndex: super._startIndex,
+          scrollDirection:
+              widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM
+                  ? Axis.vertical
+                  : Axis.horizontal,
+          reverse: widget.pagerDirection == ReaderDirection.RIGHT_TO_LEFT,
+          padding: EdgeInsets.only(
+            top: super._topBarHeight(),
+            bottom: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM
+                ? 130
+                : (super._bottomBarHeight() +
+                    MediaQuery.of(context).padding.bottom),
+          ),
+          itemScrollController: _itemScrollController,
+          scrollOffsetController: _scrollOffsetController,
+          itemPositionsListener: _itemPositionsListener,
+          itemCount: widget.struct.images.length + 1,
+          itemBuilder: (BuildContext context, int index) {
+            if (index >= widget.struct.images.length) {
+              return _buildNextEp();
+            }
+            return _images[index];
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildNextEp() {
+    if (super._fullscreenController()) {
+      return Container();
+    }
+    return Container(
+      color: Colors.transparent,
+      padding: const EdgeInsets.all(20),
+      child: MaterialButton(
+        onPressed: () {
+          if (super._hasNextEp()) {
+            super._onNextAction();
+          } else {
+            Navigator.of(context).pop();
+          }
+        },
+        textColor: invertColor(readerBackgroundColorObj),
+        child: Container(
+          padding: const EdgeInsets.only(top: 40, bottom: 40),
+          child: Text(super._hasNextEp()
+              ? tr('components.image_reader.next_chapter')
+              : tr('components.image_reader.end_reading')),
+        ),
+      ),
+    );
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
+class _ListViewReaderState extends _ImageReaderContentState
+    with SingleTickerProviderStateMixin {
+  final List<Size?> _trueSizes = [];
+  final _transformationController = TransformationController();
+  late TapDownDetails _doubleTapDetails;
+  late final _animationController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 100),
+  );
+  late final _scrollController = ScrollController();
+  double _lastScrollOffset = 0;
+
+  @override
+  void initState() {
+    _scrollController.addListener(_onScroll);
+    for (var e in widget.struct.images) {
+      if (e.pkzFile != null &&
+          e.width != null &&
+          e.height != null &&
+          e.width! > 0 &&
+          e.height! > 0) {
+        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
+      } else if (e.downloadLocalPath != null) {
+        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
+      } else {
+        _trueSizes.add(null);
+      }
+    }
+    super.initState();
+  }
+
+  void _onScroll() {
+    var offset = _scrollController.offset;
+    if (currentAutoFullScreenOnForward() && !widget.struct.fullScreen) {
+      if (offset > _lastScrollOffset) {
+        widget.struct.onFullScreenChange(true);
+      }
+    }
+    _lastScrollOffset = offset;
   }
 
   @override
@@ -1526,6 +2146,15 @@ class _ListViewReaderState extends _ImageReaderContentState
 
   @override
   void _needScrollBackward() {}
+
+  @override
+  double? get _remainingScrollHeight {
+    if (_scrollController.hasClients) {
+      return _scrollController.position.maxScrollExtent -
+          _scrollController.offset;
+    }
+    return null;
+  }
 
   @override
   Widget _buildViewer() {
@@ -1639,8 +2268,8 @@ class _ListViewReaderState extends _ImageReaderContentState
         );
         var viewer = InteractiveViewer(
           transformationController: _transformationController,
-          minScale: 1,
-          maxScale: 2,
+          minScale: readerZoomMinScale,
+          maxScale: readerZoomMaxScale,
           child: list,
         );
         if (FullScreenAction.TOUCH_DOUBLE == currentFullScreenAction() ||
@@ -1692,12 +2321,14 @@ class _ListViewReaderState extends _ImageReaderContentState
       _transformationController.value = Matrix4.identity();
     } else {
       var position = _doubleTapDetails.localPosition;
-      var animation = Tween(begin: 0, end: 1.0).animate(_animationController);
+      final targetScale = readerZoomDoubleTapScale.clamp(1.0, readerZoomMaxScale);
+      var animation = Tween(begin: 0.0, end: 1.0).animate(_animationController);
       animation.addListener(() {
+        final scale = 1.0 + (targetScale - 1.0) * animation.value;
         _transformationController.value = Matrix4.identity()
           ..translate(
-              -position.dx * animation.value, -position.dy * animation.value)
-          ..scale(animation.value + 1.0);
+              -position.dx * (scale - 1.0), -position.dy * (scale - 1.0))
+          ..scale(scale);
       });
       _animationController.forward(from: 0);
     }
@@ -1736,6 +2367,10 @@ class _GalleryReaderState extends _ImageReaderContentState {
                 FullScreenAction.TOUCH_DOUBLE_ONCE_NEXT ==
                     currentFullScreenAction(),
         imageProvider: ip,
+        initialScale: PhotoViewComputedScale.contained,
+        minScale: PhotoViewComputedScale.contained * readerZoomMinScale,
+        maxScale: PhotoViewComputedScale.contained * readerZoomMaxScale,
+        tightMode: dragRegionLock(),
         errorBuilder: (b, e, s) {
           print("$e,$s");
           return LayoutBuilder(
@@ -1835,6 +2470,11 @@ class _GalleryReaderState extends _ImageReaderContentState {
   }
 
   void _onGalleryPageChange(int to) {
+    if (to > super._current &&
+        currentAutoFullScreenOnForward() &&
+        !widget.struct.fullScreen) {
+      widget.struct.onFullScreenChange(true);
+    }
     for (var i = to; i < to + 3 && i < ips.length; i++) {
       final ip = ips[i];
       precacheImage(ip, context);
@@ -2005,6 +2645,10 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
               FullScreenAction.TOUCH_DOUBLE == currentFullScreenAction() ||
                   FullScreenAction.TOUCH_DOUBLE_ONCE_NEXT ==
                       currentFullScreenAction(),
+          initialScale: PhotoViewComputedScale.contained,
+          minScale: PhotoViewComputedScale.contained * readerZoomMinScale,
+          maxScale: PhotoViewComputedScale.contained * readerZoomMaxScale,
+          tightMode: dragRegionLock(),
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               return Row(
@@ -2126,6 +2770,11 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
 
   void _onGalleryPageChange(int to) {
     var toIndex = to * 2;
+    if (toIndex > super._current &&
+        currentAutoFullScreenOnForward() &&
+        !widget.struct.fullScreen) {
+      widget.struct.onFullScreenChange(true);
+    }
     // 提前加载
     for (var i = toIndex + 2; i < toIndex + 5 && i < ips.length; i++) {
       final ip = ips[i];

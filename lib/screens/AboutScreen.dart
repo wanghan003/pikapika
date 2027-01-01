@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:pikapika/i18.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -8,13 +6,8 @@ import 'package:pikapika/basic/Cross.dart';
 import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/screens/components/Badge.dart';
 
-import '../basic/Method.dart';
-import '../basic/config/IsPro.dart';
 import 'components/ListView.dart';
 import 'components/RightClickPop.dart';
-
-const repoOwnerUrl = "https://api.github.com/repos/ComicSparks/glxx/releases/tags/pikapika";
-const _releasesUrl = "https://github.com/OWNER/pikapika/releases";
 
 // 关于
 class AboutScreen extends StatefulWidget {
@@ -200,46 +193,29 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   Future _openRelease() async {
-    var owner = jsonDecode(await method.defaultHttpClientGet(repoOwnerUrl))["body"].toString().trim();
-    openUrl(_releasesUrl.replaceAll("OWNER", owner));
+    var url = downloadUrl();
+    if (url != null && url.isNotEmpty) {
+      await openUrl(url);
+    }
   }
 
   Widget _buildNewVersionInfo(String? latestVersionInfo) {
-    // if (!isPro) {
-    //   return const Text("");
-    // }
-    if (latestVersionInfo != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Divider(),
-          Text(tr("screen.about.update_content") + ":"),
-          Container(
-            padding: const EdgeInsets.all(15),
-            child: Text(
-              latestVersionInfo,
-              style: const TextStyle(),
-            ),
-          ),
-        ],
-      );
+    if (latestVersion() == null) {
+      return const SizedBox.shrink();
+    }
+    if (latestVersionInfo == null || latestVersionInfo.isEmpty) {
+      return const SizedBox.shrink();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(),
+        Text(tr("screen.about.update_content") + ":"),
         Container(
           padding: const EdgeInsets.all(15),
-          child: Text.rich(
-            TextSpan(
-              text: tr("screen.about.go_to_release_repository"),
-              style: TextStyle(
-                height: 1.3,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = _openRelease,
-            ),
+          child: Text(
+            latestVersionInfo,
+            style: const TextStyle(),
           ),
         ),
       ],

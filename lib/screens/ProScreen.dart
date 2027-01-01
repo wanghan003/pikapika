@@ -278,6 +278,22 @@ class _ProScreenState extends State<ProScreen> {
   }
 }
 
+const _defaultProServerId = "ORI";
+
+const _proServerIds = <String>[
+  "ORI",
+  "jdtvmstd22deytdzenvydyil3e0jkxfu",
+  "mek5hrs65poai2eqjjofqr7ynu0nxkqx",
+  "6h2odtaft7fuvssx6v5b73pwie0dfgvm",
+  "ilsfsfkt75kp2nnfievnqcjmza0ooksc",
+  "wuwjgjgautzqf6ybwmma6e2pw40iilcy",
+  "phuto27lxoqo4skduakcs4siwu0ffwoh",
+  "4sfkal33ch44fle6u6smhwufri0cmgnv",
+];
+
+final _proServerIdPattern = RegExp(r'^[a-z0-9]+$');
+final _proServerRegionPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)+$');
+
 class ProServerNameWidget extends StatefulWidget {
   const ProServerNameWidget({Key? key}) : super(key: key);
 
@@ -291,6 +307,9 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
   @override
   void initState() {
     method.getProServerName().then((value) {
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _serverName = value;
       });
@@ -304,20 +323,21 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
       title: Text(tr('screen.pro.power_method')),
       subtitle: Text(_loadServerName()),
       onTap: () async {
-        final serverName = await chooseMapDialog(
+        var serverName = await chooseMapDialog<String>(
           context,
           {
-            tr('screen.pro.wind_power'): "HK",
-            tr('screen.pro.hydro_power'): "US",
-            tr('screen.pro.solar_power'): "SIG",
-            tr('screen.pro.nuclear_power'): "JPOS",
+            for (final id in _proServerIds) id: id,
           },
           tr('screen.pro.choose_power_method'),
         );
         if (serverName != null && serverName.isNotEmpty) {
-          await method.setProServerName(serverName);
+          final name = serverName;
+          await method.setProServerName(name);
+          if (!mounted) {
+            return;
+          }
           setState(() {
-            _serverName = serverName;
+            _serverName = name;
           });
         }
       },
@@ -325,17 +345,15 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
   }
 
   String _loadServerName() {
-    switch (_serverName) {
-      case "HK":
-        return tr('screen.pro.wind_power');
-      case "US":
-        return tr('screen.pro.hydro_power');
-      case "SIG":
-        return tr('screen.pro.solar_power');
-      case "JPOS":
-        return tr('screen.pro.nuclear_power');
-      default:
-        return "";
+    if (_proServerIds.contains(_serverName)) {
+      return _serverName;
     }
+    final parts = _serverName.split('|');
+    if (parts.length == 2 &&
+        _proServerIdPattern.hasMatch(parts[0]) &&
+        _proServerRegionPattern.hasMatch(parts[1])) {
+      return parts[0];
+    }
+    return _defaultProServerId;
   }
 }

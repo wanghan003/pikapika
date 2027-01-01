@@ -6,7 +6,11 @@ import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/config/AndroidDisplayMode.dart';
 import 'package:pikapika/basic/config/AndroidSecureFlag.dart';
 import 'package:pikapika/basic/config/AutoClean.dart';
+import 'package:pikapika/basic/config/AutoDeleteDownloadOnUnfavorite.dart';
+import 'package:pikapika/basic/config/AutoDownloadOnFavorite.dart';
+import 'package:pikapika/basic/config/DisableAutoDownloadOnMobile.dart';
 import 'package:pikapika/basic/config/AutoFullScreen.dart';
+import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
 import 'package:pikapika/basic/config/ChooserRoot.dart';
 import 'package:pikapika/basic/config/ContentFailedReloadAction.dart';
 import 'package:pikapika/basic/config/CopySkipConfirm.dart';
@@ -23,6 +27,8 @@ import 'package:pikapika/basic/config/IgnoreUpgradeConfirm.dart';
 import 'package:pikapika/basic/config/IsPro.dart';
 import 'package:pikapika/basic/config/KeyboardController.dart';
 import 'package:pikapika/basic/config/NoAnimation.dart';
+import 'package:pikapika/basic/config/DragRegionLock.dart';
+import 'package:pikapika/basic/config/GestureSpeed.dart';
 import 'package:pikapika/basic/config/PagerAction.dart';
 import 'package:pikapika/basic/config/Quality.dart';
 import 'package:pikapika/basic/config/ReaderBackgroundColor.dart';
@@ -42,6 +48,7 @@ import 'package:pikapika/screens/components/RightClickPop.dart';
 import '../basic/config/AppOrientation.dart';
 import '../basic/config/Authentication.dart';
 import '../basic/config/CategoriesColumnCount.dart';
+import '../basic/config/CategoriesHidden.dart';
 import '../basic/config/CategoriesSort.dart';
 import '../basic/config/CopyFullName.dart';
 import '../basic/config/CopyFullNameTemplate.dart';
@@ -51,10 +58,13 @@ import '../basic/config/HiddenFdIcon.dart';
 import '../basic/config/HiddenSubIcon.dart';
 import '../basic/config/HiddenViewed.dart';
 import '../basic/config/HiddenWords.dart';
+import '../basic/config/HideOnlineFavorite.dart';
+import '../basic/config/TagFavorite.dart';
 import '../basic/config/IgnoreInfoHistory.dart';
 import '../basic/config/ImageFilter.dart';
-import '../basic/config/LocalHistorySync.dart';
 import '../basic/config/ReaderScrollByScreenPercentage.dart';
+import '../basic/config/WebToonScrollMode.dart';
+import '../basic/config/ReaderZoomScale.dart';
 import '../basic/config/ReaderTwoPageDirection.dart';
 import '../basic/config/StartupPic.dart';
 import '../basic/config/ThreeKeepRight.dart';
@@ -68,7 +78,6 @@ import 'MigrateScreen.dart';
 import 'ModifyPasswordScreen.dart';
 import 'ThemeScreen.dart';
 import 'WebServerScreen.dart';
-import 'HiddenWordsScreen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final bool hiddenAccountInfo;
@@ -112,6 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 willPopNoticeSetting(),
                 categoriesColumnCountSetting(),
                 categoriesSortSetting(),
+                categoriesHiddenSetting(),
                 const Divider(),
                 setStartupPicTile(context),
                 clearStartupPicTile(context),
@@ -168,8 +178,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 readerDirectionSetting(),
                 readerSliderPositionSetting(),
                 autoFullScreenSetting(),
+                autoFullScreenOnForwardSetting(),
                 fullScreenActionSetting(),
+                webToonScrollModeSetting(),
                 readerScrollByScreenPercentageSetting(),
+                readerZoomMinScaleSetting(),
+                readerZoomMaxScaleSetting(),
+                readerZoomDoubleTapScaleSetting(),
+                dragRegionLockSetting(),
+                gestureSpeedSetting(),
                 const Divider(),
                 volumeControllerSetting(),
                 volumeNextChapterSetting(),
@@ -186,6 +203,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: const Icon(Icons.download),
               title: Text(tr('settings.download')),
               children: [
+                const Divider(),
+                autoDownloadOnFavoriteSetting(),
+                disableAutoDownloadOnMobileSetting(),
+                autoDeleteDownloadOnUnfavoriteSetting(),
                 const Divider(),
                 ListTile(
                   title: Text(tr('settings.web_server')),
@@ -213,8 +234,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 const Divider(),
                 ...webDavSettings(context),
-                if (!Platform.isIOS) const Divider(),
-                ...Platform.isIOS ? [] : localHistorySyncTiles(),
               ],
             ),
             ExpansionTile(
@@ -236,6 +255,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                         title: Text(tr('settings.modify_password')),
                       ),
+                const Divider(),
+                useLocalFavoriteSetting(),
+                const Divider(),
+                hideOnlineFavoriteSetting(),
+                const Divider(),
+                tagFavoriteSetting(),
               ],
             ),
             ExpansionTile(

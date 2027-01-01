@@ -191,6 +191,76 @@ kotlin.daemon.jvmargs=-Xmx512m
 kotlin.incremental=false
 '''
 
+VIEWLOG_PINNED_GO = '''package pikapika
+
+import (
+	"encoding/json"
+	"strings"
+
+	"pikapika/pikapika/database/comic_center"
+)
+
+func setViewLogPinned(params string) error {
+	var p struct {
+		ComicId string `json:"comicId"`
+		Pinned  bool   `json:"pinned"`
+	}
+	if err := json.Unmarshal([]byte(params), &p); err != nil {
+		return err
+	}
+	return comic_center.SetViewLogPinned(p.ComicId, p.Pinned)
+}
+
+func deleteViewLogs(ids string) {
+	for _, id := range strings.Split(ids, ",") {
+		id = strings.TrimSpace(id)
+		if id != "" {
+			comic_center.DeleteViewLog(id)
+		}
+	}
+}
+
+func viewComics(ids string) error {
+	for _, id := range strings.Split(ids, ",") {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if err := viewComic(id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+'''
+
+COMIC_CENTER_PINNED_GO = '''package comic_center
+
+import (
+	"strings"
+	"time"
+)
+
+func SetViewLogPinned(ids string, pinned bool) error {
+	mutex.Lock()
+	defer mutex.Unlock()
+	var value int64
+	if pinned {
+		value = time.Now().UnixMilli()
+	}
+	for _, id := range strings.Split(ids, ",") {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if err := db.Model(&ComicView{}).Where("id = ?", id).Update("pinned_at", value).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+'''
+
 BUILD_IPA_SH = '''#!/usr/bin/env bash
 # Build unsigned iOS IPA: build/nosign.ipa (requires macOS + Xcode + CocoaPods)
 set -euo pipefail
@@ -236,6 +306,51 @@ def patch_core(core: Path) -> None:
         src = src.replace(anchor, addition, 1)
         pika_go.write_text(src, encoding="utf-8")
 
+    # --- v1.8.23 additions: pinned view logs, multi-select delete/view ---
+    src = pika_go.read_text(encoding="utf-8")
+    if 'case "setViewLogPinned":' not in src:
+        anchor = '\tcase "deleteViewLog":\n\t\tcomic_center.DeleteViewLog(params)\n\t\treturn "", nil\n'
+        assert anchor in src, "FlatInvoke deleteViewLog anchor not found"
+        replacement = (
+            '\tcase "deleteViewLog":\n'
+            + '\t\tdeleteViewLogs(params)\n'
+            + '\t\treturn "", nil\n'
+            + '\tcase "setViewLogPinned":\n'
+            + '\t\treturn "", setViewLogPinned(params)\n'
+        )
+        src = src.replace(anchor, replacement, 1)
+    src = src.replace(
+        '\tcase "viewComic":\n\t\treturn "", viewComic(params)\n',
+        '\tcase "viewComic":\n\t\treturn "", viewComics(params)\n',
+        1,
+    )
+    pika_go.write_text(src, encoding="utf-8")
+
+    (core / "pikapika" / "viewlog_pinned.go").write_text(VIEWLOG_PINNED_GO, encoding="utf-8")
+
+    cc = core / "pikapika" / "database" / "comic_center"
+    ent = cc / "entities.go"
+    et = ent.read_text(encoding="utf-8")
+    if 'json:"pinnedAt"' not in et:
+        old = '\tLastViewPictureRank int32     `json:"lastViewPictureRank"`\n}'
+        assert old in et, "ComicView struct anchor not found"
+        et = et.replace(
+            old,
+            '\tLastViewPictureRank int32     `json:"lastViewPictureRank"`\n'
+            + '\tPinnedAt            int64     `json:"pinnedAt"`\n}',
+            1,
+        )
+        ent.write_text(et, encoding="utf-8")
+
+    ctr = cc / "center.go"
+    ct = ctr.read_text(encoding="utf-8")
+    ct = ct.replace(
+        'Order("last_view_time DESC")',
+        'Order("pinned_at DESC, last_view_time DESC")',
+    )
+    ctr.write_text(ct, encoding="utf-8")
+    (cc / "pinned.go").write_text(COMIC_CENTER_PINNED_GO, encoding="utf-8")
+
     mobile_go = core / "mobile" / "mobile.go"
     mobile_go.write_text(MOBILE_GO, encoding="utf-8")
     print(f"[core] patched {core}")
@@ -260,6 +375,13 @@ def patch_app(app: Path) -> None:
             mt = mp.read_text(encoding="utf-8")
             mt = re.sub(r'(<manifest[^>]*?)\s+package="[^"]*"', r"\1", mt, count=1)
             mp.write_text(mt, encoding="utf-8")
+
+    app_delegate = app / "ios/Runner/AppDelegate.swift"
+    if app_delegate.exists():
+        adt = app_delegate.read_text(encoding="utf-8")
+        adt = adt.replace("self.window.rootViewController", "self.window?.rootViewController")
+        adt = adt.replace("self.window!?.rootViewController", "self.window?.rootViewController")
+        app_delegate.write_text(adt, encoding="utf-8")
 
     pbx = app / "ios/Runner.xcodeproj/project.pbxproj"
     pt = pbx.read_text(encoding="utf-8")
