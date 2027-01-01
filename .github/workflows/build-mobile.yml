@@ -97,7 +97,7 @@ jobs:
 
   ios:
     if: ${{ inputs.build_ios }}
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       GO_MOBILE_VERSION: v0.0.0-20241213221354-a87c1cf6cf46
