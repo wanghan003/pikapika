@@ -83,6 +83,7 @@ The photo gallery, refresh rate, volume keys, biometrics, and data directory are
 - [Flutter](https://flutter.dev/) 3.38.4 (Dart 3.10 or later)
 - [Rust](https://www.rust-lang.org/) stable
 - flutter_rust_bridge 2.12.0
+- Core backend: check out `ComicSparks/pikapika-core` into `rust/` before building (CI uses the `CORE_TOKEN` secret); the Rust core source is not stored in this repository.
 
 ## Please follow the usage rules.
 

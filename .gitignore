@@ -51,4 +51,6 @@ tmp/
 # Linux AppImage 构建时下载的内置字体
 /fonts/
 /android/build/
+# 独立检出的 Rust 核心（pikapika-core）
+/rust/
 
