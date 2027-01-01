@@ -18,7 +18,7 @@ import LocalAuthentication
         MobileInitApplication(applicationSupportsPath)
 
         
-        let controller = self.window.rootViewController as! FlutterViewController
+        let controller = self.window?.rootViewController as! FlutterViewController
         let channel = FlutterMethodChannel.init(name: "method", binaryMessenger: controller as! FlutterBinaryMessenger)
         
         channel.setMethodCallHandler { (call, result) in
