@@ -381,6 +381,7 @@ def fix_pub_plugins(app: Path) -> None:
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     patched = []
     java_patched = []
+    jcenter_patched = []
     for pkg in cfg.get("packages", []):
         root_uri = pkg.get("rootUri", "")
         if not root_uri.startswith("file://"):
@@ -392,10 +393,14 @@ def fix_pub_plugins(app: Path) -> None:
             continue
         gtext = gradle.read_text(encoding="utf-8")
         gtext_new = re.sub(
-            r"\b(compileSdkVersion|compileSdk)\s+(\d+)\b",
-            lambda m: f"{m.group(1)} 36" if int(m.group(2)) < 36 else m.group(0),
+            r"\b(compileSdkVersion|compileSdk)(\s*=?\s*)(\d+)\b",
+            lambda m: f"{m.group(1)}{m.group(2)}36" if int(m.group(3)) < 36 else m.group(0),
             gtext,
         )
+        if re.search(r"\bjcenter\(\)", gtext_new):
+            # Gradle 9 removed jcenter(); fall back to mavenCentral().
+            gtext_new = re.sub(r"\bjcenter\(\)", "mavenCentral()", gtext_new)
+            jcenter_patched.append(pkg.get("name"))
         if gtext_new != gtext:
             gtext = gtext_new
             gradle.write_text(gtext, encoding="utf-8")
@@ -425,6 +430,8 @@ def fix_pub_plugins(app: Path) -> None:
         print(f"[plugin] namespace '{ns}' added to {name}")
     for name, fname in java_patched:
         print(f"[plugin] removed legacy registerWith from {name} ({fname})")
+    for name in jcenter_patched:
+        print(f"[plugin] replaced jcenter() with mavenCentral() in {name}")
 
 
 def main() -> None:
