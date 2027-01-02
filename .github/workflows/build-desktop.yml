@@ -2,6 +2,18 @@ name: Build Desktop
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/build-desktop.yml'
+      - 'ci/version.code.txt'
+      - 'lib/**'
+      - 'linux/**'
+      - 'macos/**'
+      - 'pubspec.lock'
+      - 'pubspec.yaml'
+      - 'windows/**'
 
 env:
   FLUTTER_VERSION: '3.50.4'
