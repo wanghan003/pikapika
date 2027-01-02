@@ -3,7 +3,7 @@
 
 What it does:
   - core: adds x/mobile, fills ProServerName methods, adds Migration and mobile bridge methods.
-  - app:  Flutter 3.38 compatible Android (AGP 8.11.1 / Gradle 8.14 / namespace / debug signing /
+  - app:  Flutter 3.50 compatible Android (AGP 9.3.1 / Gradle 9.5.0 / namespace / debug signing /
           low-memory settings, no release lint) and iOS (deployment target 13.0, no codesign team,
           clean build-ipa.sh without gomobile init or bitcode stripping) config patches.
   - pub plugins (--fix-pub-plugins, after `flutter pub get`): inject missing Android namespaces,
@@ -91,8 +91,8 @@ SETTINGS_GRADLE = '''pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "8.11.1" apply false
-    id "org.jetbrains.kotlin.android" version "2.2.20" apply false
+    id "com.android.application" version "9.3.1" apply false
+    id "org.jetbrains.kotlin.android" version "2.4.20" apply false
 }
 
 include ":app"
@@ -134,10 +134,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
@@ -162,6 +158,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 flutter {
     source '../..'
 }
@@ -176,7 +178,7 @@ WRAPPER_PROPERTIES = '''distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 zipStoreBase=GRADLE_USER_HOME
 zipStorePath=wrapper/dists
-distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14-bin.zip
+distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
 '''
 
 GRADLE_PROPERTIES = '''org.gradle.jvmargs=-Xmx1024m -Xms128m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -XX:MaxHeapFreeRatio=40 -XX:MinHeapFreeRatio=10 -Dfile.encoding=UTF-8
