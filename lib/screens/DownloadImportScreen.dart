@@ -42,10 +42,10 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
     super.dispose();
   }
 
-  void _onMessageChange(AppEvent event) {
-    if (event case AppEvent_Export(:final message)) {
+  void _onMessageChange(event) {
+    if (event is String) {
       setState(() {
-        _importMessage = message;
+        _importMessage = event;
       });
     }
   }

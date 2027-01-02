@@ -2,9 +2,7 @@ import 'package:pikapika/i18.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Entities.dart';
-import 'package:pikapika/basic/entity_convert.dart';
 import 'package:pikapika/basic/Method.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
 import 'package:pikapika/basic/config/IsPro.dart';
 import 'package:pikapika/screens/ComicInfoScreen.dart';
 import 'package:pikapika/screens/components/ComicInfoCard.dart';
@@ -22,7 +20,27 @@ class LocalFavoriteScreen extends StatefulWidget {
 
 // 将ViewLog转换为ComicSimple
 ComicSimple _viewLogToComicSimple(ViewLog view) {
-  return comicSimpleFromView(view);
+  List<dynamic> categories = [];
+  try {
+    categories = jsonDecode(view.categories);
+  } catch (_) {
+    categories = [];
+  }
+  return ComicSimple.fromJson({
+    "_id": view.id,
+    "title": view.title,
+    "author": view.author,
+    "pagesCount": view.pagesCount,
+    "epsCount": view.epsCount,
+    "finished": view.finished,
+    "categories": categories,
+    "likesCount": 0,
+    "thumb": {
+      "originalName": view.thumbOriginalName,
+      "fileServer": view.thumbFileServer,
+      "path": view.thumbPath,
+    },
+  });
 }
 
 class _LocalFavoriteScreenState extends State<LocalFavoriteScreen>
@@ -105,7 +123,7 @@ class _LocalFavoriteScreenState extends State<LocalFavoriteScreen>
       for (var fav in localFavorites) {
         if (fav.info != null && fav.info!.isNotEmpty) {
           try {
-            comics.add(comicSimpleFromStored(
+            comics.add(ComicSimple.fromJson(
               Map<String, dynamic>.from(jsonDecode(fav.info!)),
             ));
             continue;
@@ -183,7 +201,7 @@ class _LocalFavoriteScreenState extends State<LocalFavoriteScreen>
                 ..._folders.map(
                   (f) => ListTile(
                     leading: const Icon(Icons.folder),
-                    title: CcText(f.name),
+                    title: Text(f.name),
                     onTap: () => Navigator.of(context).pop(f.id),
                   ),
                 ),
@@ -621,7 +639,7 @@ class _LocalFavoriteScreenState extends State<LocalFavoriteScreen>
                 final folder = targetFolders[index - 1];
                 return ListTile(
                   leading: const Icon(Icons.folder),
-                  title: CcText(folder.name),
+                  title: Text(folder.name),
                   onTap: () {
                     Navigator.of(context).pop(folder.id);
                   },

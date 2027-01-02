@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:pikapika/basic/config/EBookScrolling.dart';
-import 'package:pikapika/screens/components/FloatingTabBar.dart';
 
 import '../../basic/config/EBookScrollingRange.dart';
 import '../../basic/config/EBookScrollingTrigger.dart';
@@ -45,23 +44,13 @@ class _PikaListViewState extends State<PikaListView> {
   ScrollController get _controller => widget.controller ?? _privateController;
   double _y = 0;
 
-  EdgeInsets _padding(BuildContext context) {
-    final base = widget.padding ?? EdgeInsets.zero;
-    return EdgeInsets.fromLTRB(
-      base.left,
-      base.top,
-      base.right,
-      base.bottom + FloatingTabScope.of(context),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!eBookScrolling) {
       return ListView(
         children: widget.children,
         controller: _controller,
-        padding: _padding(context),
+        padding: widget.padding,
         physics: widget.physics,
       );
     }
@@ -97,7 +86,7 @@ class _PikaListViewState extends State<PikaListView> {
             physics: const NeverScrollableScrollPhysics(),
             children: widget.children,
             controller: _controller,
-            padding: _padding(context),
+            padding: widget.padding,
           ),
         );
       },

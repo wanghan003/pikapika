@@ -64,10 +64,10 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "platforms;android-31" "platforms;android-30" "platforms;android-28" "platforms;android-33" "build-tools;35.0.0" "build-tools;36.0.0" "cmake;3.22.1" "ndk;${{ env.NDK_VERSION }}"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${{ env.NDK_VERSION }}" >> "$GITHUB_ENV"
 
-      - name: Setup Flutter 3.50.4
+      - name: Setup Flutter 3.38.4
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.4'
+          flutter-version: '3.38.4'
           channel: stable
           cache: true
 
@@ -125,10 +125,10 @@ jobs:
       - name: Apply build & core patches
         run: python3 tools/patch_mobile_build.py --app . --core ./go
 
-      - name: Setup Flutter 3.50.4
+      - name: Setup Flutter 3.38.4
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.4'
+          flutter-version: '3.38.4'
           channel: stable
           cache: true
 

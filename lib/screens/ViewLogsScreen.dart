@@ -8,7 +8,6 @@ import 'package:pikapika/screens/components/ComicInfoCard.dart';
 import 'package:pikapika/screens/components/RightClickPop.dart';
 
 import '../basic/Entities.dart';
-import '../basic/config/ContentConvert.dart';
 import '../basic/config/IconLoading.dart';
 import 'ComicInfoScreen.dart';
 import 'components/Images.dart';
@@ -16,15 +15,13 @@ import 'components/ListView.dart';
 
 // 浏览记录
 class ViewLogsScreen extends StatefulWidget {
-  final bool embedded;
-
-  const ViewLogsScreen({this.embedded = false, Key? key}) : super(key: key);
+  const ViewLogsScreen({Key? key}) : super(key: key);
 
   @override
-  State<StatefulWidget> createState() => ViewLogsScreenState();
+  State<StatefulWidget> createState() => _ViewLogsScreenState();
 }
 
-class ViewLogsScreenState extends State<ViewLogsScreen> {
+class _ViewLogsScreenState extends State<ViewLogsScreen> {
   static const _pageSize = 24;
   static const _scrollPhysics = AlwaysScrollableScrollPhysics(); // 即使不足一页仍可滚动
 
@@ -110,26 +107,13 @@ class ViewLogsScreenState extends State<ViewLogsScreen> {
     _loadPage();
   }
 
-  Future<void> reload() => _reloadList();
-
   Future<void> _reloadList() async {
-    try {
-      final page = await method.viewLogPage(0, _pageSize);
-      if (!mounted) return;
-      setState(() {
-        _comicList
-          ..clear()
-          ..addAll(page);
-        _offset = page.isEmpty ? 0 : _pageSize;
-        _scrollOvered = page.isEmpty;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-    }
+    setState(() {
+      _comicList.clear();
+      _offset = 0;
+      _scrollOvered = false;
+    });
+    await _loadPage();
   }
 
   Future<void> _onItemLongPress(ViewLog item) async {
@@ -137,7 +121,7 @@ class ViewLogsScreenState extends State<ViewLogsScreen> {
       context: context,
       builder: (context) {
         return SimpleDialog(
-          title: CcText(item.title),
+          title: Text(item.title),
           children: [
             if (item.pinnedAt > 0)
               SimpleDialogOption(
@@ -286,111 +270,92 @@ class ViewLogsScreenState extends State<ViewLogsScreen> {
       return card;
     });
 
-    final actions = <Widget>[
-      ..._inSelection
-          ? [
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _inSelection = false;
-                    _selectedList.clear();
-                  });
-                },
-                icon: const Icon(Icons.cancel),
-              ),
-              PopupMenuButton<String>(
-                enabled: _selectedList.isNotEmpty,
-                tooltip: tr('screen.view_logs.pin_actions'),
-                icon: const Icon(Icons.push_pin),
-                onSelected: (value) {
-                  if (value == 'pin') {
-                    _pinSelected(true);
-                  } else if (value == 'unpin') {
-                    _pinSelected(false);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'pin',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.push_pin),
-                        const SizedBox(width: 12),
-                        Text(tr('screen.view_logs.pin')),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'unpin',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.push_pin_outlined),
-                        const SizedBox(width: 12),
-                        Text(tr('screen.view_logs.unpin')),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              IconButton(
-                onPressed: _viewSelected,
-                icon: const Icon(Icons.move_up),
-              ),
-              IconButton(
-                onPressed: _deleteSelected,
-                icon: const Icon(Icons.delete),
-              )
-            ]
-          : [
-              IconButton(
-                icon: const Icon(Icons.rule),
-                onPressed: () {
-                  setState(() {
-                    _inSelection = !_inSelection;
-                    _selectedList.clear();
-                  });
-                },
-              ),
-              IconButton(
-                  onPressed: _clearAll, icon: const Icon(Icons.auto_delete)),
-            ],
-    ];
-    final list = RefreshIndicator(
-      onRefresh: reload,
-      child: PikaListView(
-        physics: _scrollPhysics,
-        controller: _scrollController,
-        children: entries.toList(),
-      ),
-    );
     final screen = NotificationListener(
-      child: widget.embedded
-          ? Column(
-              children: [
-                SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      ...actions,
-                    ],
-                  ),
-                ),
-                Expanded(child: list),
-              ],
-            )
-          : Scaffold(
-              appBar: AppBar(
-                title: Text(tr('screen.view_logs.title')),
-                actions: actions,
-              ),
-              body: list,
-            ),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr('screen.view_logs.title')),
+          actions: [
+            ..._inSelection
+                ? [
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _inSelection = false;
+                          _selectedList.clear();
+                        });
+                      },
+                      icon: Icon(Icons.cancel),
+                    ),
+                    PopupMenuButton<String>(
+                      enabled: _selectedList.isNotEmpty,
+                      tooltip: tr('screen.view_logs.pin_actions'),
+                      icon: const Icon(Icons.push_pin),
+                      onSelected: (value) {
+                        if (value == 'pin') {
+                          _pinSelected(true);
+                        } else if (value == 'unpin') {
+                          _pinSelected(false);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'pin',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.push_pin),
+                              const SizedBox(width: 12),
+                              Text(tr('screen.view_logs.pin')),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'unpin',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.push_pin_outlined),
+                              const SizedBox(width: 12),
+                              Text(tr('screen.view_logs.unpin')),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      onPressed: _viewSelected,
+                      icon: const Icon(Icons.move_up),
+                    ),
+                    IconButton(
+                      onPressed: _deleteSelected,
+                      icon: const Icon(Icons.delete),
+                    )
+                  ]
+                : [
+                    IconButton(
+                      icon: const Icon(Icons.rule),
+                      onPressed: () {
+                        setState(() {
+                          _inSelection = !_inSelection;
+                          _selectedList.clear();
+                        });
+                      },
+                    ),
+                    IconButton(
+                        onPressed: _clearAll,
+                        icon: const Icon(Icons.auto_delete)),
+                  ],
+          ],
+        ),
+        body: PikaListView(
+          physics: _scrollPhysics,
+          controller: _scrollController,
+          children: entries.toList(),
+        ),
+      ),
       onNotification: (scrollNotification) {
         if (scrollNotification is ScrollStartNotification) {
           _handScroll();
         }
-        return false;
+        return true;
       },
     );
     return rightClickPop(
@@ -408,7 +373,7 @@ class ViewLogsScreenState extends State<ViewLogsScreen> {
         child: screen,
       ),
       context: context,
-      canPop: !widget.embedded,
+      canPop: true,
     );
   }
 
@@ -458,25 +423,24 @@ class ViewInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     var theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(8),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.dividerColor,
+          ),
+        ),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.only(right: 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: RemoteImage(
-                key: Key("$fileServer:$path"),
-                fileServer: fileServer,
-                path: path,
-                width: imageWidth,
-                height: imageHeight,
-              ),
+            child: RemoteImage(
+              key: Key("$fileServer:$path"),
+              fileServer: fileServer,
+              path: path,
+              width: imageWidth,
+              height: imageHeight,
             ),
           ),
           Expanded(
@@ -495,15 +459,14 @@ class ViewInfoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CcText(title, style: titleStyle),
+                      Text(title, style: titleStyle),
                       Container(height: 5),
-                      CcText(author, style: authorStyle),
+                      Text(author, style: authorStyle),
                       Container(height: 5),
-                      CcBuilder(
-                        (context) => Text.rich(
+                      Text.rich(
                         TextSpan(
                             text:
-                                "${tr('screen.view_logs.categories')} : ${categories.map(ccConvert).join(' ')}"),
+                                "${tr('screen.view_logs.categories')} : ${categories.join(' ')}"),
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context)
@@ -512,7 +475,6 @@ class ViewInfoCard extends StatelessWidget {
                               .color!
                               .withAlpha(0xCC),
                         ),
-                      ),
                       ),
                       Container(height: 5),
                     ],

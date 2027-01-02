@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:pikapika/i18.dart';
@@ -19,24 +20,19 @@ import 'components/RightClickPop.dart';
 
 // 下载列表
 class DownloadListScreen extends StatefulWidget {
-  final bool embedded;
-
-  const DownloadListScreen({this.embedded = false, Key? key}) : super(key: key);
+  const DownloadListScreen({Key? key}) : super(key: key);
 
   @override
-  State<StatefulWidget> createState() => DownloadListScreenState();
+  State<StatefulWidget> createState() => _DownloadListScreenState();
 }
 
-class DownloadListScreenState extends State<DownloadListScreen> {
+class _DownloadListScreenState extends State<DownloadListScreen> {
   String _search = "";
   bool _selecting = false;
   List<String> _selectingList = [];
   List<String> _selectable = [];
   String _filterCustomFolder = "";
   List<String> _folderList = [];
-  /// false: 下载时间倒序；true: 阅读时间倒序
-  bool _sortByViewTime = false;
-  Map<String, String> _lastViewTimes = {};
 
   late final fsb.SearchBar _searchBar = fsb.SearchBar(
     hintText: tr('screen.download_list.search_download'),
@@ -81,17 +77,30 @@ class DownloadListScreenState extends State<DownloadListScreen> {
             ? tr('screen.download_list.download_list')
             : (tr('screen.download_list.search_download') + ' - $_search')),
         actions: [
-          _sortButton(appBarIconColor),
-          IconButton(
-            onPressed: () => _searchBar.beginSearch(context),
-            icon: Icon(
-              Icons.search,
-              size: 18,
-              color: appBarIconColor,
+          //_searchBar.getSearchAction(context),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              _searchBar.beginSearch(context);
+            },
+            child: Column(
+              children: [
+                Expanded(child: Container()),
+                Icon(
+                  Icons.search,
+                  size: 18,
+                  color: appBarIconColor,
+                ),
+                Text(
+                  tr('screen.download_list.search'),
+                  style: TextStyle(fontSize: 14, color: appBarIconColor),
+                ),
+                Expanded(child: Container()),
+              ],
             ),
           ),
-          _toSelectingButton(appBarIconColor),
           _customFolderButton(appBarIconColor),
+          _toSelectingButton(appBarIconColor),
           _fileButton(appBarIconColor),
           Container(width: 10),
           pauseButton(appBarIconColor),
@@ -102,32 +111,30 @@ class DownloadListScreenState extends State<DownloadListScreen> {
 
   DownloadComic? _downloading;
   late bool _downloadRunning = false;
-  late Future<List<DownloadComic>> _f = _fetchDownloads();
+  late Future<List<DownloadComic>> _f = method
+      .allDownloads(_search, customFolder: _filterCustomFolder)
+      .then((value) {
+    setState(() {
+      _selecting = false;
+      _selectingList = [];
+      _selectable = value.map((e) => e.id).toList();
+    });
+    return value;
+  });
 
   List<DownloadComic> _data = [];
-  bool _loadedOnce = false;
-  final Set<String> _deletingIds = {};
 
-  bool _isDeleting(DownloadComic comic) {
-    return comic.deleting || _deletingIds.contains(comic.id);
-  }
-
-  void _onMessageChange(AppEvent event) {
-    if (event case AppEvent_Download(:final comic)) {
-      final known = _data.any((e) => e.id == comic.id);
+  void _onMessageChange(String event) {
+    print("EVENT");
+    print(event);
+    try {
       setState(() {
-        _downloading = comic;
+        _downloading = DownloadComic.fromJson(json.decode(event));
       });
-      if (!known) {
-        reload();
-      }
+    } catch (e, s) {
+      print(e);
+      print(s);
     }
-  }
-
-  Future<void> reload() async {
-    _reloadList();
-    if (mounted) setState(() {});
-    await _f;
   }
 
   @override
@@ -172,31 +179,34 @@ class DownloadListScreenState extends State<DownloadListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final body = FutureBuilder(
+    final screen = Scaffold(
+      appBar: _searchBar.build(context),
+      body: FutureBuilder(
         future: _f,
         builder: (BuildContext context,
             AsyncSnapshot<List<DownloadComic>> snapshot) {
-          if (snapshot.connectionState != ConnectionState.done && !_loadedOnce) {
+          if (snapshot.connectionState != ConnectionState.done) {
             return ContentLoading(label: tr('app.loading'));
           }
 
-          if (snapshot.hasError && !_loadedOnce) {
+          if (snapshot.hasError) {
             print("${snapshot.error}");
             print("${snapshot.stackTrace}");
             return Center(child: Text(tr('app.loading_failed')));
           }
 
-          var data = List<DownloadComic>.of(snapshot.data ?? _data);
+          var data = snapshot.data!;
           _data = data;
-          if (snapshot.connectionState == ConnectionState.done &&
-              !snapshot.hasError) {
-            _loadedOnce = true;
-          }
           if (_downloading != null) {
-            for (var i = 0; i < data.length; i++) {
-              if (_downloading!.id == data[i].id) {
-                data[i] = _downloading!;
+            try {
+              for (var i = 0; i < data.length; i++) {
+                if (_downloading!.id == data[i].id) {
+                  data[i].copy(_downloading!);
+                }
               }
+            } catch (e, s) {
+              print(e);
+              print(s);
             }
           }
 
@@ -209,37 +219,23 @@ class DownloadListScreenState extends State<DownloadListScreen> {
           }
 
           return RefreshIndicator(
-            onRefresh: reload,
+            onRefresh: () async {
+              _reloadList();
+              setState(() {});
+            },
             child: PikaListView(
-              physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 ...data.map(downloadWidget),
               ],
             ),
           );
         },
-      );
-    final screen = widget.embedded
-        ? Column(
-            children: [
-              if (_searchBar.isSearching.value)
-                SizedBox(
-                  height: kToolbarHeight,
-                  child: _searchBar.build(context),
-                )
-              else
-                _embeddedToolbar(),
-              Expanded(child: body),
-            ],
-          )
-        : Scaffold(
-            appBar: _searchBar.build(context),
-            body: body,
-          );
+      ),
+    );
     var w = rightClickPop(
       child: screen,
       context: context,
-      canPop: !widget.embedded,
+      canPop: true,
     );
     return WillPopScope(
       onWillPop: () async {
@@ -256,169 +252,23 @@ class DownloadListScreenState extends State<DownloadListScreen> {
     );
   }
 
-  Widget _embeddedToolbar() {
-    final color = Theme.of(context).iconTheme.color ??
-        Theme.of(context).colorScheme.onSurface;
-    return SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          const Spacer(),
-          if (_selecting) ...[
-            _selectingCancelButton(color),
-            _selectingMoveButton(color),
-            _selectingDeleteButton(color),
-            _selectAllButton(color),
-          ] else ...[
-            _sortButton(color),
-            IconButton(
-              tooltip: tr('screen.download_list.search_download'),
-              onPressed: () => _searchBar.beginSearch(context),
-              icon: Icon(Icons.search, size: 18, color: color),
-            ),
-            _toSelectingButton(color),
-            IconButton(
-              tooltip: _customFolderName(),
-              onPressed: _chooseCustomFolder,
-              icon: Icon(Icons.folder, size: 18, color: color),
-            ),
-            PopupMenuButton<int>(
-              tooltip: tr('screen.download_list.file'),
-              icon: Icon(Icons.drive_file_move, size: 18, color: color),
-              itemBuilder: (BuildContext context) => <PopupMenuItem<int>>[
-                PopupMenuItem<int>(
-                  value: 0,
-                  child: ListTile(
-                    leading: const Icon(Icons.read_more),
-                    title: Text(tr('screen.download_list.import')),
-                  ),
-                ),
-                PopupMenuItem<int>(
-                  value: 1,
-                  child: ListTile(
-                    leading: const Icon(Icons.save_alt),
-                    title: Text(tr('screen.download_list.export')),
-                  ),
-                ),
-              ],
-              onSelected: _onFileMenuSelected,
-            ),
-            PopupMenuButton<int>(
-              tooltip: _downloadRunning
-                  ? tr('screen.download_list.downloading')
-                  : tr('screen.download_list.paused'),
-              icon: Icon(
-                _downloadRunning
-                    ? Icons.compare_arrows_sharp
-                    : Icons.schedule_send,
-                size: 18,
-                color: color,
-              ),
-              itemBuilder: (BuildContext context) => <PopupMenuItem<int>>[
-                PopupMenuItem<int>(
-                  value: 0,
-                  child: ListTile(
-                    leading: const Icon(Icons.compare_arrows_sharp),
-                    title: Text(_downloadRunning
-                        ? tr('screen.download_list.pause_download')
-                        : tr('screen.download_list.start_download')),
-                  ),
-                ),
-                PopupMenuItem<int>(
-                  value: 1,
-                  child: ListTile(
-                    leading: const Icon(Icons.sync_problem),
-                    title: Text(tr('screen.download_list.resume_failed')),
-                  ),
-                ),
-              ],
-              onSelected: _onPauseMenuSelected,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _sortButton(Color appBarIconColor) {
-    return IconButton(
-      onPressed: () async {
-        final choose = await showDialog<bool>(
-          context: context,
-          builder: (BuildContext context) {
-            return SimpleDialog(
-              title: Text(tr('screen.download_list.sort')),
-              children: [
-                _sortOption(
-                  label: tr('screen.download_list.sort_by_download_time'),
-                  selected: !_sortByViewTime,
-                  value: false,
-                ),
-                _sortOption(
-                  label: tr('screen.download_list.sort_by_view_time'),
-                  selected: _sortByViewTime,
-                  value: true,
-                ),
-              ],
-            );
-          },
-        );
-        if (choose != null && choose != _sortByViewTime) {
-          _sortByViewTime = choose;
-          _reloadList();
-          setState(() {});
-        }
-      },
-      icon: Icon(
-        Icons.sort,
-        size: 18,
-        color: appBarIconColor,
-      ),
-    );
-  }
-
-  SimpleDialogOption _sortOption({
-    required String label,
-    required bool selected,
-    required bool value,
-  }) {
-    return SimpleDialogOption(
-      onPressed: () => Navigator.of(context).pop(value),
-      child: Row(
-        children: [
-          Icon(
-            selected ? Icons.check_circle : Icons.circle_outlined,
-            size: 20,
-            color: selected
-                ? Theme.of(context).colorScheme.secondary
-                : Theme.of(context).disabledColor,
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label)),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _chooseCustomFolder() async {
-    String? choose = await chooseListDialog(
-        context, tr('screen.download_list.select_folder'), [
-      tr('app.all'),
-      ..._folderList,
-    ]);
-    if (choose != null) {
-      if (choose == tr('app.all')) {
-        choose = "";
-      }
-      _filterCustomFolder = choose;
-      _reloadList();
-      setState(() {});
-    }
-  }
-
   Widget _customFolderButton(Color appBarIconColor) {
     return IconButton(
-        onPressed: _chooseCustomFolder,
+        onPressed: () async {
+          String? choose = await chooseListDialog(
+              context, tr('screen.download_list.select_folder'), [
+            tr('app.all'),
+            ..._folderList,
+          ]);
+          if (choose != null) {
+            if (choose == tr('app.all')) {
+              choose = "";
+            }
+            _filterCustomFolder = choose;
+            _reloadList();
+            setState(() {});
+          }
+        },
         icon: Column(
           children: [
             Expanded(child: Container()),
@@ -448,7 +298,7 @@ class DownloadListScreenState extends State<DownloadListScreen> {
   Widget downloadWidget(DownloadComic e) {
     return InkWell(
       onTap: () {
-        if (_isDeleting(e)) {
+        if (e.deleting) {
           return;
         }
         Navigator.push(
@@ -466,7 +316,7 @@ class DownloadListScreenState extends State<DownloadListScreen> {
             await chooseListDialog(context, e.title, [tr('app.delete')]);
         if (action == tr('app.delete')) {
           await method.deleteDownloadComic(e.id);
-          setState(() => _deletingIds.add(e.id));
+          setState(() => e.deleting = true);
         }
       },
       child: DownloadInfoCard(
@@ -479,7 +329,7 @@ class DownloadListScreenState extends State<DownloadListScreen> {
   Widget selectingWidget(DownloadComic e) {
     return InkWell(
       onTap: () {
-        if (_isDeleting(e)) {
+        if (e.deleting) {
           defaultToast(context,
               tr('screen.download_list.download_already_in_delete_queue'));
           return;
@@ -532,26 +382,6 @@ class DownloadListScreenState extends State<DownloadListScreen> {
     );
   }
 
-  Future<void> _onFileMenuSelected(int a) async {
-    if (a == 0) {
-      await Navigator.push(
-        context,
-        mixRoute(
-          builder: (context) => const DownloadImportScreen(),
-        ),
-      );
-      _reloadList();
-      setState(() {});
-    } else if (a == 1) {
-      await Navigator.push(
-        context,
-        mixRoute(
-          builder: (context) => const DownloadExportGroupScreen(),
-        ),
-      );
-    }
-  }
-
   Widget _fileButton(Color appBarIconColor) {
     return PopupMenuButton<int>(
       itemBuilder: (BuildContext context) => <PopupMenuItem<int>>[
@@ -570,7 +400,25 @@ class DownloadListScreenState extends State<DownloadListScreen> {
           ),
         ),
       ],
-      onSelected: _onFileMenuSelected,
+      onSelected: (a) async {
+        if (a == 0) {
+          await Navigator.push(
+            context,
+            mixRoute(
+              builder: (context) => const DownloadImportScreen(),
+            ),
+          );
+          _reloadList();
+          setState(() {});
+        } else if (a == 1) {
+          await Navigator.push(
+            context,
+            mixRoute(
+              builder: (context) => const DownloadExportGroupScreen(),
+            ),
+          );
+        }
+      },
       child: Column(
         children: [
           Expanded(child: Container()),
@@ -587,17 +435,6 @@ class DownloadListScreenState extends State<DownloadListScreen> {
         ],
       ),
     );
-  }
-
-  Future<void> _onPauseMenuSelected(int a) async {
-    if (a == 0) {
-      await _onPauseChangeClick();
-    } else if (a == 1) {
-      await method.resetFailed();
-      _reloadList();
-      setState(() {});
-      defaultToast(context, tr('screen.download_list.resume_failed_desc'));
-    }
   }
 
   Future<void> _onPauseChangeClick() async {
@@ -655,7 +492,17 @@ class DownloadListScreenState extends State<DownloadListScreen> {
                 ),
               ),
             ],
-        onSelected: _onPauseMenuSelected,
+        onSelected: (a) async {
+          if (a == 0) {
+            await _onPauseChangeClick();
+          } else if (a == 1) {
+            await method.resetFailed();
+            _reloadList();
+            setState(() {});
+            defaultToast(
+                context, tr('screen.download_list.resume_failed_desc'));
+          }
+        },
         child: Column(
           children: [
             Expanded(child: Container()),
@@ -677,42 +524,16 @@ class DownloadListScreenState extends State<DownloadListScreen> {
         ));
   }
 
-  Future<List<DownloadComic>> _fetchDownloads() async {
-    final value =
-        await method.allDownloads(_search, customFolder: _filterCustomFolder);
-    final sorted = await _sortDownloads(value);
-    setState(() {
-      _selecting = false;
-      _selectingList = [];
-      _selectable = sorted.map((e) => e.id).toList();
-    });
-    return sorted;
-  }
-
-  Future<List<DownloadComic>> _sortDownloads(List<DownloadComic> list) async {
-    final data = List<DownloadComic>.of(list);
-    if (_sortByViewTime) {
-      try {
-        final logs = await method.viewLogPage(0, 100000);
-        _lastViewTimes = {for (final log in logs) log.id: log.lastViewTime};
-      } catch (_) {
-        _lastViewTimes = {};
-      }
-      data.sort((a, b) {
-        final at = _lastViewTimes[a.id] ?? '';
-        final bt = _lastViewTimes[b.id] ?? '';
-        final cmp = bt.compareTo(at);
-        if (cmp != 0) return cmp;
-        return b.updatedAt.compareTo(a.updatedAt);
-      });
-    } else {
-      data.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    }
-    return data;
-  }
-
   void _reloadList() {
-    _f = _fetchDownloads();
+    _f = method
+        .allDownloads(_search, customFolder: _filterCustomFolder)
+        .then((value) {
+      setState(() {
+        _selecting = false;
+        _selectingList = [];
+      });
+      return value;
+    });
     method.allCustomFolders().then((value) {
       setState(() {
         _folderList = value.where((e) => e.isNotEmpty).toList();
@@ -803,7 +624,7 @@ class DownloadListScreenState extends State<DownloadListScreen> {
             }
             for (var i = 0; i < _data.length; i++) {
               if (tmp.contains(_data[i].id)) {
-                _deletingIds.add(_data[i].id);
+                _data[i].deleting = true;
               }
             }
             _selecting = false;
@@ -825,10 +646,20 @@ class DownloadListScreenState extends State<DownloadListScreen> {
           _selectingList = [];
         });
       },
-      icon: Icon(
-        Icons.rule,
-        size: 18,
-        color: appBarIconColor,
+      icon: Column(
+        children: [
+          Expanded(child: Container()),
+          Icon(
+            Icons.rule,
+            size: 18,
+            color: appBarIconColor,
+          ),
+          Text(
+            tr('screen.download_list.multi_select'),
+            style: TextStyle(fontSize: 14, color: appBarIconColor),
+          ),
+          Expanded(child: Container()),
+        ],
       ),
     );
   }

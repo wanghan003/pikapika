@@ -9,6 +9,7 @@ import 'package:pikapika/basic/store/Categories.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/screens/components/ComicList.dart';
 import '../basic/Entities.dart';
+import '../basic/config/Address.dart';
 import '../basic/config/IconLoading.dart';
 import 'SearchScreen.dart';
 import 'components/ComicPager.dart';
@@ -58,7 +59,12 @@ class _ComicsScreenState extends State<ComicsScreen> {
       return AppBar(
         title: Text(categoryTitle(widget.category)),
         actions: [
-          batchDownloadAction(_comicListController, setState),
+          commonPopMenu(
+            context,
+            setState: setState,
+            comicListController: _comicListController,
+          ),
+          addressPopMenu(context),
           _chooseCategoryAction(),
           _categorySearchBar.getSearchAction(context),
         ],
@@ -155,7 +161,12 @@ class _ComicsScreenState extends State<ComicsScreen> {
       appBar = AppBar(
         title: Text(title),
         actions: [
-          batchDownloadAction(_comicListController, setState),
+          commonPopMenu(
+            context,
+            setState: setState,
+            comicListController: _comicListController,
+          ),
+          addressPopMenu(context),
           _chooseCategoryAction(),
         ],
       );

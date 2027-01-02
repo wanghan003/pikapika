@@ -7,57 +7,53 @@ import 'package:pikapika/screens/components/ContentBuilder.dart';
 
 import '../basic/Cross.dart';
 import '../basic/Navigator.dart';
+import '../basic/config/Address.dart';
 import 'ComicsScreen.dart';
 import 'components/ComicListBuilder.dart';
+import 'components/Common.dart';
 import 'components/FitButton.dart';
-import 'components/FloatingTabBar.dart';
 import 'components/RightClickPop.dart';
-import 'components/TextTabs.dart';
 
 // 排行榜
 class RankingsScreen extends StatelessWidget {
-  final bool embedded;
-
-  const RankingsScreen({this.embedded = false, Key? key}) : super(key: key);
+  const RankingsScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return rightClickPop(
       child: buildScreen(context),
       context: context,
-      canPop: !embedded,
+      canPop: true,
     );
   }
 
   Widget buildScreen(BuildContext context) {
+    var theme = Theme.of(context);
     return Scaffold(
-      appBar: embedded
-          ? null
-          : AppBar(
-              title: Text(tr('screen.rankings.title')),
-            ),
+      appBar: AppBar(
+        title: Text(tr('screen.rankings.title')),
+        actions: [
+          commonPopMenu(context),
+          addressPopMenu(context),
+        ],
+      ),
       body: DefaultTabController(
         length: 4,
         child: Column(
           children: [
-            Builder(
-              builder: (context) {
-                final controller = DefaultTabController.of(context);
-                return AnimatedBuilder(
-                  animation: controller,
-                  builder: (context, _) => TextTabs(
-                    labels: [
-                      tr('screen.rankings.day'),
-                      tr('screen.rankings.week'),
-                      tr('screen.rankings.month'),
-                      tr('screen.rankings.knight'),
-                    ],
-                    index: controller.index,
-                    onChanged: controller.animateTo,
-                    equalWidth: true,
-                  ),
-                );
-              },
+            Container(
+              height: 40,
+              color: theme.colorScheme.secondary.withOpacity(.025),
+              child: TabBar(
+                indicatorColor: theme.colorScheme.secondary,
+                labelColor: theme.colorScheme.secondary,
+                tabs: [
+                  Tab(text: tr('screen.rankings.day')),
+                  Tab(text: tr('screen.rankings.week')),
+                  Tab(text: tr('screen.rankings.month')),
+                  Tab(text: tr('screen.rankings.knight')),
+                ],
+              ),
             ),
             const Expanded(
               child: TabBarView(
@@ -124,9 +120,7 @@ class _KnightLeaderBoardState extends State<_KnightLeaderBoard> {
               _future = method.leaderboardOfKnight();
             });
           },
-          child: ListView(
-            padding: EdgeInsets.only(bottom: FloatingTabScope.of(context)),
-            children: [
+          child: ListView(children: [
             ...snapshot.requireData.map(_knightCard).toList(),
             SizedBox(
               height: 80,

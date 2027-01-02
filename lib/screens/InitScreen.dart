@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
-import 'package:pikapika/basic/DownloadNotice.dart';
 import 'package:pikapika/basic/config/Address.dart';
 import 'package:pikapika/basic/config/AndroidDisplayMode.dart';
 import 'package:pikapika/basic/config/AndroidSecureFlag.dart';
@@ -18,14 +16,11 @@ import 'package:pikapika/basic/config/AutoFullScreen.dart';
 import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
 import 'package:pikapika/basic/config/CategoriesColumnCount.dart';
 import 'package:pikapika/basic/config/ChooserRoot.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
-import 'package:pikapika/basic/config/ImageUpscale.dart';
 import 'package:pikapika/basic/config/ContentFailedReloadAction.dart';
 import 'package:pikapika/basic/config/CopySkipConfirm.dart';
 import 'package:pikapika/basic/config/DragRegionLock.dart';
 import 'package:pikapika/basic/config/GestureSpeed.dart';
 import 'package:pikapika/basic/config/DownloadAndExportPath.dart';
-import 'package:pikapika/basic/config/DownloadPersistentNotice.dart';
 import 'package:pikapika/basic/config/DownloadThreadCount.dart';
 import 'package:pikapika/basic/config/EBookScrolling.dart';
 import 'package:pikapika/basic/config/EBookScrollingRange.dart';
@@ -46,16 +41,12 @@ import 'package:pikapika/basic/config/Proxy.dart';
 import 'package:pikapika/basic/config/Quality.dart';
 import 'package:pikapika/basic/config/ReaderDirection.dart';
 import 'package:pikapika/basic/config/ReaderSliderPosition.dart';
-import 'package:pikapika/basic/config/ReaderSideInset.dart';
-import 'package:pikapika/basic/config/ReaderImageGap.dart';
-import 'package:pikapika/basic/config/ReaderWheel.dart';
 import 'package:pikapika/basic/config/ReaderType.dart';
 import 'package:pikapika/basic/config/RecommendLinks.dart';
 import 'package:pikapika/basic/config/ShadowCategories.dart';
 import 'package:pikapika/basic/config/ShowCommentAtDownload.dart';
 import 'package:pikapika/basic/config/TagFavorite.dart';
 import 'package:pikapika/basic/config/Themes.dart';
-import 'package:pikapika/basic/Metrics.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/basic/config/ListLayout.dart';
 import 'package:pikapika/basic/config/TimeOffsetHour.dart';
@@ -66,15 +57,14 @@ import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/basic/config/VolumeController.dart';
 import 'package:pikapika/basic/config/ShadowCategoriesMode.dart';
 import 'package:pikapika/basic/config/WillPopNotice.dart';
-import 'package:pikapika/basic/config/always_enter_browser.dart';
 import 'package:pikapika/basic/config/passed.dart';
 import 'package:pikapika/screens/AccessKeyReplaceScreen.dart';
 import 'package:pikapika/screens/ComicInfoScreen.dart';
 import 'package:pikapika/screens/PkzArchiveScreen.dart';
-import 'package:pikapika/screens/unlock_browser_screen.dart';
+import 'package:pikapika/screens/calculator_screen.dart';
 import 'package:pikapika/screens/components/ContentLoading.dart';
-import 'package:app_links/app_links.dart';
-import '../basic/uri_file.dart';
+import 'package:uni_links/uni_links.dart';
+import 'package:uri_to_file/uri_to_file.dart';
 import '../basic/config/CategoriesHidden.dart';
 import '../basic/config/CategoriesSort.dart';
 import '../basic/config/CopyFullName.dart';
@@ -84,12 +74,9 @@ import '../basic/config/ExportPath.dart';
 import '../basic/config/ExportRename.dart';
 import '../basic/config/HiddenFdIcon.dart';
 import '../basic/config/HiddenViewed.dart';
-import '../basic/config/HiddenCommentWords.dart';
 import '../basic/config/HiddenWords.dart';
-import '../basic/config/HideMeShelfNav.dart';
 import '../basic/config/HideOnlineFavorite.dart';
 import '../basic/config/IconLoading.dart';
-import '../basic/config/HideAnnouncement.dart';
 import '../basic/config/IgnoreUpgradeConfirm.dart';
 import '../basic/config/IsPro.dart';
 import '../basic/config/ReaderBackgroundColor.dart';
@@ -157,8 +144,6 @@ class _InitScreenState extends State<InitScreen> {
     await initAutoFullScreenOnForward();
     await initFullScreenAction();
     await initPagerAction();
-    await initContentConvert();
-    await initImageUpscale();
     await initShadowCategoriesMode();
     await initShadowCategories();
     await initIconLoading();
@@ -178,20 +163,10 @@ class _InitScreenState extends State<InitScreen> {
     await initGestureSpeed();
     await initExportRename();
     await initVersion();
-    await Metrics.syncVersion();
-    Metrics.noteApp();
-    if (mounted) {
-      if (Platform.isAndroid || Platform.isIOS) {
-        Metrics.syncLocale(context.locale.languageCode);
-      } else {
-        Metrics.syncLocale('zh');
-      }
-    }
     await initUsingRightClickPop();
     await initAuthentication();
     await reloadIsPro();
     await initIgnoreUpgradeConfirm();
-    await initHideAnnouncement();
     await initWillPopNotice();
     await initHiddenFdIcon();
     await initShowCommentAtDownload();
@@ -210,47 +185,37 @@ class _InitScreenState extends State<InitScreen> {
     await initCategoriesHidden();
     await initLocalHistorySync();
     await initHideOnlineFavorite();
-    await initHideMeShelfNav();
     await initHiddenViewed();
     await initHiddenSubIcon();
     await initHiddenSearchPersion();
     await initLockTimeOut();
     await initReaderTwoPageDirection();
     await initHiddenWords();
-    await initHiddenCommentWords();
     await initTagFavorite();
     await initReaderScrollByScreenPercentage();
     await initWebToonScrollMode();
-    await initReaderWheel();
     await initReaderZoomScale();
-    await initReaderSideInset();
-    await initReaderImageGap();
     await initIgnoreInfoHistory();
     await initThreeKeepRight();
     await initCopyFullNameTemplate();
     await initAutoDownloadOnFavorite();
     await initDisableAutoDownloadOnMobile();
     await initAutoDeleteDownloadOnUnfavorite();
-    await initDownloadPersistentNotice();
-    startDownloadNotice();
-    await initAlwaysEnterBrowser();
     await initPassed();
     await initRecommendLinks();
-    if (!mounted) return;
     if (!currentPassed()) {
-      final entered = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (context) => const UnlockBrowserScreen()),
-      );
-      if (entered != true || !mounted) {
-        return;
-      }
+      Navigator.pushReplacement(context, MaterialPageRoute(
+        builder: (BuildContext context) {
+          return const CalculatorScreen();
+        },
+      ));
+      return;
     }
     autoCheckNewVersion();
-    method.referralCall('{"action":"status"}').catchError((_) => "");
     String? initUrl;
     if (Platform.isAndroid || Platform.isIOS) {
       try {
-        initUrl = (await AppLinks().getInitialLink())?.toString();
+        initUrl = (await getInitialUri())?.toString();
         // Use the uri and warn the user, if it is not correct,
         // but keep in mind it could be `null`.
       } on FormatException {

@@ -31,7 +31,8 @@ class _AccountScreenState extends State<AccountScreen> {
   late bool _logging = false;
   late String _username = "";
   late String _password = "";
-  late StreamSubscription<Uri> _linkSubscription;
+  late StreamSubscription<String?> _linkSubscription;
+  late int _versionClick = 0;
 
   @override
   void initState() {
@@ -85,7 +86,14 @@ class _AccountScreenState extends State<AccountScreen> {
         actions: [
           SizedBox(
             width: 80,
-            child: Center(child: Text(currentVersion())),
+            child: IconButton(
+              onPressed: () {
+                setState(() {
+                  _versionClick++;
+                });
+              },
+              icon: Text(currentVersion()),
+            ),
           ),
           IconButton(
             onPressed: _toDownloadList,
@@ -139,23 +147,27 @@ class _AccountScreenState extends State<AccountScreen> {
             },
           ),
           const NetworkSetting(),
-          Container(
-            padding: const EdgeInsets.all(15),
-            child: Text.rich(TextSpan(
-              text: tr("screen.account.no_account_register"),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.secondary,
-                decoration: TextDecoration.underline,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = () => Navigator.push(
-                      context,
-                      mixRoute(
-                          builder: (BuildContext context) =>
-                              const RegisterScreen()),
-                    ).then((value) => _loadProperties()),
-            )),
-          ),
+          ..._versionClick >= 7
+              ? [
+                  Container(
+                    padding: const EdgeInsets.all(15),
+                    child: Text.rich(TextSpan(
+                      text: tr("screen.account.no_account_register"),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.secondary,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => Navigator.push(
+                              context,
+                              mixRoute(
+                                  builder: (BuildContext context) =>
+                                      const RegisterScreen()),
+                            ).then((value) => _loadProperties()),
+                    )),
+                  ),
+                ]
+              : [],
           Container(
             padding: const EdgeInsets.all(15),
             child: Text.rich(TextSpan(
@@ -187,7 +199,6 @@ class _AccountScreenState extends State<AccountScreen> {
     });
     try {
       await method.login();
-      method.referralCall('{"action":"status"}').catchError((_) => "");
       await reloadIsPro();
       Navigator.pushReplacement(
         context,

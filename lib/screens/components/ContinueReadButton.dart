@@ -1,7 +1,6 @@
 import 'package:pikapika/i18.dart';
 import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Entities.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
 
 // 继续阅读按钮
 class ContinueReadButton extends StatefulWidget {
@@ -28,21 +27,21 @@ class _ContinueReadButtonState extends State<ContinueReadButton> {
           future: widget.viewFuture,
           builder: (BuildContext context, AsyncSnapshot<ViewLog?> snapshot) {
             late void Function() onPressed;
-            late String Function() textOf;
+            late String text;
             if (snapshot.connectionState != ConnectionState.done) {
               onPressed = () {};
-              textOf = () => tr('app.loading');
-            } else if (snapshot.data != null &&
-                snapshot.data!.lastViewEpOrder > 0) {
+              text = tr('app.loading');
+            }
+            if (snapshot.data != null && snapshot.data!.lastViewEpOrder > 0) {
               onPressed = () => widget.onChoose(
                     snapshot.data?.lastViewEpOrder,
                     snapshot.data?.lastViewPictureRank,
                   );
-              textOf = () =>
-                  '${tr('app.continue_reading')} ${ccConvert(snapshot.data?.lastViewEpTitle ?? '')} P. ${(snapshot.data?.lastViewPictureRank ?? 0) + 1}';
+              text =
+                  '${tr('app.continue_reading')} ${snapshot.data?.lastViewEpTitle} P. ${(snapshot.data?.lastViewPictureRank ?? 0) + 1}';
             } else {
               onPressed = () => widget.onChoose(null, null);
-              textOf = () => tr('app.start_reading');
+              text = tr('app.start_reading');
             }
             return Container(
               padding: const EdgeInsets.only(left: 10, right: 10),
@@ -60,11 +59,9 @@ class _ContinueReadButtonState extends State<ContinueReadButton> {
                             .color!
                             .withOpacity(.05),
                         padding: const EdgeInsets.all(10),
-                        child: CcBuilder(
-                          (context) => Text(
-                            textOf(),
-                            textAlign: TextAlign.center,
-                          ),
+                        child: Text(
+                          text,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     )

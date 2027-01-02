@@ -12,12 +12,9 @@ import 'package:pikapika/basic/config/DisableAutoDownloadOnMobile.dart';
 import 'package:pikapika/basic/config/AutoFullScreen.dart';
 import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
 import 'package:pikapika/basic/config/ChooserRoot.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
-import 'package:pikapika/basic/config/ImageUpscale.dart';
 import 'package:pikapika/basic/config/ContentFailedReloadAction.dart';
 import 'package:pikapika/basic/config/CopySkipConfirm.dart';
 import 'package:pikapika/basic/config/DownloadAndExportPath.dart';
-import 'package:pikapika/basic/config/DownloadPersistentNotice.dart';
 import 'package:pikapika/basic/config/DownloadThreadCount.dart';
 import 'package:pikapika/basic/config/EBookScrollingRange.dart';
 import 'package:pikapika/basic/config/EBookScrollingTrigger.dart';
@@ -26,7 +23,6 @@ import 'package:pikapika/basic/config/FullScreenAction.dart';
 import 'package:pikapika/basic/config/FullScreenUI.dart';
 import 'package:pikapika/basic/config/HiddenSearchPersion.dart';
 import 'package:pikapika/basic/config/IconLoading.dart';
-import 'package:pikapika/basic/config/HideAnnouncement.dart';
 import 'package:pikapika/basic/config/IgnoreUpgradeConfirm.dart';
 import 'package:pikapika/basic/config/IsPro.dart';
 import 'package:pikapika/basic/config/KeyboardController.dart';
@@ -38,9 +34,6 @@ import 'package:pikapika/basic/config/Quality.dart';
 import 'package:pikapika/basic/config/ReaderBackgroundColor.dart';
 import 'package:pikapika/basic/config/ReaderDirection.dart';
 import 'package:pikapika/basic/config/ReaderSliderPosition.dart';
-import 'package:pikapika/basic/config/ReaderSideInset.dart';
-import 'package:pikapika/basic/config/ReaderImageGap.dart';
-import 'package:pikapika/basic/config/ReaderWheel.dart';
 import 'package:pikapika/basic/config/ReaderType.dart';
 import 'package:pikapika/basic/config/ShadowCategories.dart';
 import 'package:pikapika/basic/config/ShadowCategoriesMode.dart';
@@ -52,7 +45,6 @@ import 'package:pikapika/basic/config/VolumeNextChapter.dart';
 import 'package:pikapika/screens/components/NetworkSetting.dart';
 import 'package:pikapika/screens/components/RightClickPop.dart';
 
-import '../basic/config/always_enter_browser.dart';
 import '../basic/config/AppOrientation.dart';
 import '../basic/config/Authentication.dart';
 import '../basic/config/CategoriesColumnCount.dart';
@@ -65,9 +57,7 @@ import '../basic/config/EBookScrolling.dart';
 import '../basic/config/HiddenFdIcon.dart';
 import '../basic/config/HiddenSubIcon.dart';
 import '../basic/config/HiddenViewed.dart';
-import '../basic/config/HiddenCommentWords.dart';
 import '../basic/config/HiddenWords.dart';
-import '../basic/config/HideMeShelfNav.dart';
 import '../basic/config/HideOnlineFavorite.dart';
 import '../basic/config/TagFavorite.dart';
 import '../basic/config/IgnoreInfoHistory.dart';
@@ -136,18 +126,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 setStartupPicTile(context),
                 clearStartupPicTile(context),
                 const Divider(),
-                alwaysEnterBrowserSetting(),
-                resetBrowserTile(context),
-                const Divider(),
                 languageListTile(),
                 timeZoneSetting(),
                 fontSetting(),
-                contentConvertSetting(),
                 fullScreenUISetting(),
                 usingRightClickPopSetting(),
                 hiddenFdIconSetting(),
                 hiddenSubIconSetting(),
-                hideMeShelfNavSetting(),
                 hiddenSearchPersionSetting(),
                 const Divider(),
               ],
@@ -168,7 +153,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 shadowCategoriesModeSetting(),
                 shadowCategoriesSetting(),
                 hiddenWordsSetting(),
-                hiddenCommentWordsSetting(),
                 hiddenViewedSetting(),
               ],
             ),
@@ -198,9 +182,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 fullScreenActionSetting(),
                 webToonScrollModeSetting(),
                 readerScrollByScreenPercentageSetting(),
-                const ReaderWheelSettings(),
-                const ReaderSideInsetSettings(),
-                const ReaderImageGapSettings(),
                 readerZoomMinScaleSetting(),
                 readerZoomMaxScaleSetting(),
                 readerZoomDoubleTapScaleSetting(),
@@ -216,13 +197,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(),
                 threeKeepRightSetting(),
                 ignoreInfoHistorySetting(),
-                StatefulBuilder(
-                  builder: (context, setState) {
-                    return Column(
-                      children: imageUpscaleTiles(context, setState, reader: false),
-                    );
-                  },
-                ),
               ],
             ),
             ExpansionTile(
@@ -233,7 +207,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 autoDownloadOnFavoriteSetting(),
                 disableAutoDownloadOnMobileSetting(),
                 autoDeleteDownloadOnUnfavoriteSetting(),
-                downloadPersistentNoticeSetting(),
                 const Divider(),
                 ListTile(
                   title: Text(tr('settings.web_server')),
@@ -331,7 +304,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 importViewLogFromOff(),
                 const Divider(),
                 ignoreUpgradeConfirmSetting(),
-                hideAnnouncementSetting(),
               ],
             ),
             SafeArea(

@@ -1,13 +1,15 @@
 import 'dart:io';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/services.dart';
+
+const MethodChannel _networkChannel = MethodChannel('network');
 
 Future<bool> isMobileNetwork() async {
   if (!Platform.isAndroid && !Platform.isIOS) {
     return false;
   }
-  final result = await Connectivity().checkConnectivity();
-  return result.contains(ConnectivityResult.mobile);
+  final result = await _networkChannel.invokeMethod<bool>('getIsMobile');
+  return result ?? false;
 }
 
 Future<void> checkConnectivity() async {

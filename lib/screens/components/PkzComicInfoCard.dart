@@ -7,11 +7,9 @@ import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/screens/SearchScreen.dart';
 import 'package:pikapika/basic/Navigator.dart';
 
-import '../../basic/config/ContentConvert.dart';
 import '../../basic/config/CopyFullName.dart';
 import '../../basic/config/CopyFullNameTemplate.dart';
 import 'ComicInfoCard.dart';
-import 'TextTabs.dart';
 import 'PkzImages.dart';
 
 // 漫画卡片
@@ -37,13 +35,13 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
   @override
   Widget build(BuildContext context) {
     var info = widget.info;
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: softDividerColor(context),
-            width: 0.6,
+            color: theme.dividerColor,
           ),
         ),
       ),
@@ -82,9 +80,9 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
                                   confirmCopy(context, info.title);
                                 }
                               },
-                              child: CcText(info.title, style: titleStyle),
+                              child: Text(info.title, style: titleStyle),
                             )
-                          : CcText(info.title, style: titleStyle),
+                          : Text(info.title, style: titleStyle),
                       Container(height: 5),
                       widget.linkItem
                           ? InkWell(
@@ -94,12 +92,11 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
                               onLongPress: () {
                                 confirmCopy(context, info.author);
                               },
-                              child: CcText(info.author, style: authorStyle),
+                              child: Text(info.author, style: authorStyle),
                             )
-                          : CcText(info.author, style: authorStyle),
+                          : Text(info.author, style: authorStyle),
                       Container(height: 5),
-                      CcBuilder(
-                        (context) => Text.rich(
+                      Text.rich(
                         widget.linkItem
                             ? TextSpan(
                                 children: [
@@ -109,7 +106,7 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
                                       children: [
                                         const TextSpan(text: ' '),
                                         TextSpan(
-                                            text: ccConvert(e),
+                                            text: e,
                                             recognizer: TapGestureRecognizer()
                                               ..onTap = () {
                                                 // todo
@@ -120,7 +117,7 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
                                 ],
                               )
                             : TextSpan(
-                                text: "${tr('app.categories')} : ${info.categories.map(ccConvert).join(' ')}"),
+                                text: "${tr('app.categories')} : ${info.categories.join(' ')}"),
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context)
@@ -130,19 +127,16 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
                               .withAlpha(0xCC),
                         ),
                       ),
-                      ),
                       Container(height: 5),
                       widget.displayViewLog != null &&
                               widget.displayViewLog!.lastViewEpId.isNotEmpty
                           ? Container(
                               padding: EdgeInsets.only(bottom: 5),
-                              child: CcBuilder(
-                                (context) => Text(
-                                  "${tr('app.last_viewed')} ${ccConvert(widget.displayViewLog!.lastViewEpName)}",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: authorStyleX,
-                                ),
+                              child: Text(
+                                "${tr('app.last_viewed')} ${widget.displayViewLog!.lastViewEpName}",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: authorStyleX,
                               ),
                             )
                           : Container(),

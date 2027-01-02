@@ -2,35 +2,29 @@ import 'package:pikapika/i18.dart';
 import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/Entities.dart';
+import 'package:pikapika/basic/Entities.dart' as e;
 import 'package:pikapika/screens/CommentScreen.dart';
 import 'package:pikapika/screens/components/BottomSheetInput.dart';
 import 'package:pikapika/screens/components/ItemBuilder.dart';
 import 'package:pikapika/basic/Method.dart';
-import '../../basic/config/HiddenCommentWords.dart';
 import '../../basic/config/IconLoading.dart';
 import 'CommentItem.dart';
 import 'CommentMainType.dart';
 
-class _CommentBasePage {
-  final int total;
-  final int limit;
-  final int page;
-  final int pages;
-  final List<CommentBase> docs;
+class _CommentBasePage extends e.Page {
+  late List<CommentBase> docs;
 
   _CommentBasePage.ofComic(CommentPage commentPage)
-      : total = commentPage.total,
-        limit = commentPage.limit,
-        page = commentPage.page,
-        pages = commentPage.pages,
-        docs = commentPage.docs;
+      : super.of(commentPage.total, commentPage.limit, commentPage.page,
+            commentPage.pages) {
+    this.docs = commentPage.docs;
+  }
 
   _CommentBasePage.ofGame(GameCommentPage commentPage)
-      : total = commentPage.total,
-        limit = commentPage.limit,
-        page = commentPage.page,
-        pages = commentPage.pages,
-        docs = commentPage.docs;
+      : super.of(commentPage.total, commentPage.limit, commentPage.page,
+            commentPage.pages) {
+    this.docs = commentPage.docs;
+  }
 }
 
 // 漫画的评论列表
@@ -88,9 +82,6 @@ class _CommentListState extends State<CommentList> {
   }
 
   Widget _buildComment(CommentBase comment) {
-    if (isCommentSealed(comment.content)) {
-      return ComicCommentItem(widget.mainType, widget.mainId, comment);
-    }
     return InkWell(
       onTap: () {
         Navigator.of(context).push(

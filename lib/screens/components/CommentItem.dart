@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/Entities.dart';
 import 'package:pikapika/basic/Method.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
-import 'package:pikapika/basic/config/HiddenCommentWords.dart';
 
 import '../../basic/Cross.dart';
 import 'Avatar.dart';
@@ -14,15 +12,9 @@ class ComicCommentItem extends StatefulWidget {
   final CommentMainType mainType;
   final String mainId;
   final CommentBase comment;
-  final int? commentsCount;
 
-  const ComicCommentItem(
-    this.mainType,
-    this.mainId,
-    this.comment, {
-    Key? key,
-    this.commentsCount,
-  }) : super(key: key);
+  const ComicCommentItem(this.mainType, this.mainId, this.comment, {Key? key})
+      : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicCommentItemState();
@@ -30,49 +22,10 @@ class ComicCommentItem extends StatefulWidget {
 
 class _ComicCommentItemState extends State<ComicCommentItem> {
   var likeLoading = false;
-  late bool _liked;
-  late int _likes;
-
-  @override
-  void initState() {
-    _liked = widget.comment.isLiked;
-    _likes = widget.comment.likesCount;
-    super.initState();
-  }
 
   @override
   Widget build(BuildContext context) {
     var comment = widget.comment;
-    if (isCommentSealed(comment.content)) {
-      return Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              width: .25,
-              style: BorderStyle.solid,
-              color: Colors.grey.shade500.withOpacity(.5),
-            ),
-            bottom: BorderSide(
-              width: .25,
-              style: BorderStyle.solid,
-              color: Colors.grey.shade500.withOpacity(.5),
-            ),
-          ),
-        ),
-        child: Center(
-          child: Text(
-            tr('components.comment.shadow'),
-            style: TextStyle(
-              fontSize: 12,
-              color: (Theme.of(context).textTheme.bodyLarge?.color ??
-                      Colors.black)
-                  .withOpacity(.3),
-            ),
-          ),
-        ),
-      );
-    }
     var theme = Theme.of(context);
     var nameStyle = const TextStyle(fontWeight: FontWeight.bold);
     var levelStyle = TextStyle(
@@ -114,7 +67,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         alignment: WrapAlignment.spaceBetween,
                         children: [
-                          CcText(comment.user.name, style: nameStyle),
+                          Text(comment.user.name, style: nameStyle),
                           Text(
                             formatTimeToDateTime(comment.createdAt),
                             style: datetimeStyle,
@@ -139,7 +92,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                           Text.rich(TextSpan(
                             style: levelStyle,
                             children: [
-                              (widget.commentsCount ?? comment.commentsCount) > 0
+                              comment.commentsCount > 0
                                   ? TextSpan(children: [
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
@@ -150,7 +103,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                                       ),
                                       WidgetSpan(child: Container(width: 5)),
                                       TextSpan(
-                                        text: '${widget.commentsCount ?? comment.commentsCount}',
+                                        text: '${comment.commentsCount}',
                                       ),
                                     ])
                                   : const TextSpan(),
@@ -177,12 +130,12 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                                         break;
                                     }
                                     setState(() {
-                                      if (_liked) {
-                                        _liked = false;
-                                        _likes--;
+                                      if (comment.isLiked) {
+                                        comment.isLiked = false;
+                                        comment.likesCount--;
                                       } else {
-                                        _liked = true;
-                                        _likes++;
+                                        comment.isLiked = true;
+                                        comment.likesCount++;
                                       }
                                     });
                                   } catch (e, s) {
@@ -201,7 +154,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                                       child: Icon(
                                           likeLoading
                                               ? Icons.refresh
-                                              : _liked
+                                              : comment.isLiked
                                                   ? Icons.favorite
                                                   : Icons.favorite_border,
                                           size: 13,
@@ -210,7 +163,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                                     ),
                                     WidgetSpan(child: Container(width: 5)),
                                     TextSpan(
-                                      text: '$_likes',
+                                      text: '${comment.likesCount}',
                                     ),
                                   ]),
                                 ),
@@ -227,7 +180,7 @@ class _ComicCommentItemState extends State<ComicCommentItem> {
                   onLongPress: () {
                     confirmCopy(context, comment.content);
                   },
-                  child: CcText(comment.content, style: connectStyle),
+                  child: Text(comment.content, style: connectStyle),
                 ),
               ],
             ),

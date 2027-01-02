@@ -12,7 +12,6 @@ import 'GameDownloadScreen.dart';
 import 'components/CommentList.dart';
 import 'components/GameTitleCard.dart';
 import 'components/RightClickPop.dart';
-import 'components/TextTabs.dart';
 
 // 游戏详情
 class GameInfoScreen extends StatefulWidget {
@@ -143,18 +142,30 @@ class _GameInfoScreenState extends State<GameInfoScreen> {
                       ),
                     ),
                     Container(height: 20),
-                    TextTabs(
-                      labels: [
-                        tr('screen.game_info.details'),
-                        '${tr('screen.game_info.comments')} (${info.commentsCount})',
+                    Column(
+                      children: [
+                        Container(
+                          height: 40,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .secondary
+                              .withOpacity(.025),
+                          child: TabBar(
+                            tabs: <Widget>[
+                              Tab(text: tr('screen.game_info.details')),
+                              Tab(text: '${tr('screen.game_info.comments')} (${info.commentsCount})'),
+                            ],
+                            indicatorColor:
+                                Theme.of(context).colorScheme.secondary,
+                            labelColor: Theme.of(context).colorScheme.secondary,
+                            onTap: (val) async {
+                              setState(() {
+                                _tabIndex = val;
+                              });
+                            },
+                          ),
+                        ),
                       ],
-                      index: _tabIndex,
-                      equalWidth: true,
-                      onChanged: (val) {
-                        setState(() {
-                          _tabIndex = val;
-                        });
-                      },
                     ),
                     _tabIndex == 0
                         ? Container(

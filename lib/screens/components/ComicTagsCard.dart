@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/screens/ComicsScreen.dart';
 import 'package:pikapika/basic/Navigator.dart';
 import 'package:pikapika/basic/Common.dart';
-import 'package:pikapika/basic/config/ContentConvert.dart';
 import 'package:pikapika/basic/config/TagFavorite.dart';
-import 'TextTabs.dart';
 
 // 漫画tag
 class ComicTagsCard extends StatefulWidget {
@@ -43,40 +41,54 @@ class _ComicTagsCardState extends State<ComicTagsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    var theme = Theme.of(context);
     final tags = widget.tags;
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+      padding: const EdgeInsets.only(top: 5, bottom: 5),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: softDividerColor(context),
-            width: 0.6,
+            color: theme.dividerColor,
           ),
         ),
       ),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
         children: tags.map((e) {
           return InkWell(
-            borderRadius: BorderRadius.circular(999),
             onTap: () {
               navPushOrReplace(context, (context) => ComicsScreen(tag: e));
             },
             onLongPress:
                 tagFavoriteEnable ? () => _onLongPress(e) : null,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(999),
+              padding: const EdgeInsets.only(
+                left: 10,
+                right: 10,
+                top: 3,
+                bottom: 3,
               ),
-              child: CcText(
+              margin: const EdgeInsets.only(
+                left: 5,
+                right: 5,
+                top: 3,
+                bottom: 3,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.pink.shade100,
+                border: Border.all(
+                  style: BorderStyle.solid,
+                  color: Colors.pink.shade400,
+                ),
+                borderRadius: const BorderRadius.all(Radius.circular(30)),
+              ),
+              child: Text(
                 e,
                 style: TextStyle(
-                  fontSize: 12.5,
-                  color: scheme.onSurfaceVariant,
+                  color: Colors.pink.shade500,
+                  height: 1.4,
+                ),
+                strutStyle: const StrutStyle(
+                  height: 1.4,
                 ),
               ),
             ),

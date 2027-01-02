@@ -29,7 +29,7 @@ class _DownloadOnlyImportScreenState extends State<DownloadOnlyImportScreen> {
   bool importFail = false;
   dynamic e;
   String importMessage = tr('screen.download_import.importing');
-  StreamSubscription<Uri>? _linkSubscription;
+  StreamSubscription<String?>? _linkSubscription;
 
   @override
   void initState() {
@@ -47,12 +47,10 @@ class _DownloadOnlyImportScreenState extends State<DownloadOnlyImportScreen> {
     super.dispose();
   }
 
-  void _onMessageChange(AppEvent event) {
-    if (event case AppEvent_Export(:final message)) {
-      setState(() {
-        importMessage = message;
-      });
-    }
+  void _onMessageChange(event) {
+    setState(() {
+      importMessage = event;
+    });
   }
 
   Widget _body() {

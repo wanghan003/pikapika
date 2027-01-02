@@ -6,7 +6,6 @@ import 'package:pikapika/basic/Cross.dart';
 import 'package:pikapika/basic/Entities.dart';
 import 'package:pikapika/screens/components/Images.dart';
 
-import '../../basic/config/ContentConvert.dart';
 import '../../basic/config/CopyFullName.dart';
 import '../../basic/config/CopyFullNameTemplate.dart';
 import 'ComicInfoCard.dart';
@@ -48,33 +47,32 @@ class DownloadInfoCard extends StatelessWidget {
       color: iconColor,
     );
     List<dynamic> categories = json.decode(task.categories);
-    final cover = task.thumbLocalPath == ""
-        ? RemoteImage(
-            fileServer: task.thumbFileServer,
-            path: task.thumbPath,
-            width: imageWidth,
-            height: imageHeight,
-          )
-        : DownloadImage(
-            path: task.thumbLocalPath,
-            width: imageWidth,
-            height: imageHeight,
-          );
+    var categoriesString = categories.map((e) => "$e").join(" ");
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(8),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.dividerColor,
+          ),
+        ),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.only(right: 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: cover,
-            ),
+            child: task.thumbLocalPath == ""
+                ? RemoteImage(
+                    fileServer: task.thumbFileServer,
+                    path: task.thumbPath,
+                    width: imageWidth,
+                    height: imageHeight,
+                  )
+                : DownloadImage(
+                    path: task.thumbLocalPath,
+                    width: imageWidth,
+                    height: imageHeight,
+                  ),
           ),
           Expanded(
             child: Row(
@@ -100,24 +98,22 @@ class DownloadInfoCard extends StatelessWidget {
                                   confirmCopy(context, task.title);
                                 }
                               },
-                              child: CcText(task.title, style: titleStyle),
+                              child: Text(task.title, style: titleStyle),
                             )
-                          : CcText(task.title, style: titleStyle),
+                          : Text(task.title, style: titleStyle),
                       Container(height: 5),
                       linkItem
                           ? GestureDetector(
                               onLongPress: () {
                                 confirmCopy(context, task.author);
                               },
-                              child: CcText(task.author, style: authorStyle),
+                              child: Text(task.author, style: authorStyle),
                             )
-                          : CcText(task.author, style: authorStyle),
+                          : Text(task.author, style: authorStyle),
                       Container(height: 5),
-                      CcBuilder(
-                        (context) => Text(
-                          "${tr('app.categories')}: ${categories.map((e) => ccConvert("$e")).join(" ")}",
-                          style: categoriesStyle,
-                        ),
+                      Text(
+                        "${tr('app.categories')}: $categoriesString",
+                        style: categoriesStyle,
                       ),
                       Container(height: 5),
                       Row(

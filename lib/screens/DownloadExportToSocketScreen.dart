@@ -49,10 +49,10 @@ class _DownloadExportToSocketScreenState
     super.dispose();
   }
 
-  void _onMessageChange(AppEvent event) {
-    if (event case AppEvent_Export(:final message)) {
+  void _onMessageChange(event) {
+    if (event is String) {
       setState(() {
-        exportMessage = message;
+        exportMessage = event;
       });
     }
   }
