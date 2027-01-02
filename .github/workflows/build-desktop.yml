@@ -19,8 +19,6 @@ env:
   FLUTTER_VERSION: '3.50.4'
   GO_VERSION: '1.24'
   CORE_REPO: 'shijie152/pikapika-core'
-  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
-  PUB_HOSTED_URL: https://pub.flutter-io.cn
 
 jobs:
   build:
