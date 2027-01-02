@@ -6,6 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "pikapika_core_plugin.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -59,6 +60,7 @@ static void my_application_activate(GApplication* application) {
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  pikapika_core_plugin_register(view, window);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

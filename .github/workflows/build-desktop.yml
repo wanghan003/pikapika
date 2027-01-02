@@ -1,0 +1,145 @@
+name: Build Desktop
+
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.50.4'
+  GO_VERSION: '1.24'
+  CORE_REPO: 'shijie152/pikapika-core'
+  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
+  PUB_HOSTED_URL: https://pub.flutter-io.cn
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            host: ubuntu-latest
+            artifact_path: pikapika-linux-x86_64.tar.gz
+          - target: windows
+            host: windows-latest
+            artifact_path: build/pikapika-windows-x86_64.zip
+          - target: macos
+            host: macos-15-intel
+            artifact_path: pikapika-macos-x86_64.zip
+    runs-on: ${{ matrix.host }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout core
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CORE_REPO }}
+          path: core
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+          cache: true
+
+      - name: Set version
+        shell: bash
+        run: cp ci/version.code.txt lib/assets/version.txt
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Setup MinGW (windows)
+        if: matrix.target == 'windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc
+
+      - name: Build core library (linux)
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          mkdir -p linux/lib
+          cd core
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=1 \
+            go build -trimpath -buildmode=c-shared -o ../linux/lib/libpikapika.so ./pikabridge
+
+      - name: Build core library (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows/lib | Out-Null
+          $env:PATH = "C:\msys64\mingw64\bin;" + $env:PATH
+          $env:CC = "x86_64-w64-mingw32-gcc"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "1"
+          Push-Location core
+          go build -trimpath -buildmode=c-shared -o ..\windows\lib\pikapika.dll .\pikabridge
+          Pop-Location
+
+      - name: Build core library (macos)
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          mkdir -p macos/lib
+          cd core
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=1 \
+            go build -trimpath -buildmode=c-shared -o ../macos/lib/libpikapika.dylib ./pikabridge
+
+      - name: Install Linux desktop dependencies
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Build (linux)
+        if: matrix.target == 'linux'
+        run: flutter build linux --release
+
+      - name: Package (linux)
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          cd build/linux/x64/release
+          tar -czf "$GITHUB_WORKSPACE/pikapika-linux-x86_64.tar.gz" bundle
+
+      - name: Build (windows)
+        if: matrix.target == 'windows'
+        run: flutter build windows --release
+
+      - name: Package (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath build/pikapika-windows-x86_64.zip
+
+      - name: Build (macos)
+        if: matrix.target == 'macos'
+        run: flutter build macos --release
+
+      - name: Package (macos)
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          app="build/macos/Build/Products/Release/pikapika.app"
+          mkdir -p "$app/Contents/Frameworks"
+          cp macos/lib/libpikapika.dylib "$app/Contents/Frameworks/libpikapika.dylib"
+          cd build/macos/Build/Products/Release
+          zip -qry "$GITHUB_WORKSPACE/pikapika-macos-x86_64.zip" pikapika.app
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pikapika-desktop-${{ matrix.target }}
+          path: ${{ matrix.artifact_path }}
+          retention-days: 7

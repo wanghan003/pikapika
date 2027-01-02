@@ -4,6 +4,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "pikapika_core.cpp"
   "run_loop.cpp"
   "utils.cpp"
   "win32_window.cpp"

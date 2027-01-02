@@ -62,6 +62,12 @@ ios/build/
 /lib/assets/version.txt
 go.work
 
+# Desktop core libraries (built from pikapika-core/pikabridge by CI)
+/linux/lib/
+/windows/lib/
+/macos/lib/
+/core/
+
 # FVM Version Cache
 .fvm/
 

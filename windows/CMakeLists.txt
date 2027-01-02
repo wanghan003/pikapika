@@ -74,6 +74,13 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# Core library built from pikapika-core/pikabridge (windows/lib/pikapika.dll).
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lib/pikapika.dll")
+  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/lib/pikapika.dll"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()
+
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
