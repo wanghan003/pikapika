@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/Cross.dart';
 import 'package:pikapika/basic/Entities.dart';
+import 'package:pikapika/basic/entity_convert.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/basic/Navigator.dart';
+import 'package:pikapika/basic/config/ContentConvert.dart';
 import 'package:pikapika/basic/config/IgnoreInfoHistory.dart';
 import 'package:pikapika/screens/ComicsScreen.dart';
 import 'package:pikapika/screens/components/CommentMainType.dart';
@@ -19,8 +21,11 @@ import '../basic/config/IconLoading.dart';
 import 'ComicReaderScreen.dart';
 import 'DownloadConfirmScreen.dart';
 import 'components/ComicDescriptionCard.dart';
+import 'components/ComicDetailActions.dart';
 import 'components/ComicInfoCard.dart';
+import 'components/TextTabs.dart';
 import 'components/ComicTagsCard.dart';
+import 'components/ExpandingDetailBar.dart';
 import 'components/CommentList.dart';
 import 'components/CommonData.dart';
 import 'components/ContentError.dart';
@@ -48,7 +53,9 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   late Future<ViewLog?> _viewFuture = _loadViewLog();
   late Future<ComicSubscribe?> _subscribedFuture = _loadSubscribed();
   late Future<List<Ep>> _epListFuture = _loadEps();
-  StreamSubscription<String?>? _linkSubscription;
+  StreamSubscription<Uri>? _linkSubscription;
+  final _scroll = ScrollController();
+  var _titleExpanded = false;
 
   Future<ComicInfo> _loadComic() async {
     return await method
@@ -97,12 +104,22 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
       _linkSubscription = linkSubscript(context);
     }
     hiddenSubIconEvent.subscribe(_setState);
+    _scroll.addListener(_onScroll);
     super.initState();
+  }
+
+  void _onScroll() {
+    final expanded = _scroll.offset > detailTitleRevealOffset;
+    if (expanded != _titleExpanded) {
+      setState(() => _titleExpanded = expanded);
+    }
   }
 
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
     routeObserver.unsubscribe(this);
     hiddenSubIconEvent.unsubscribe(_setState);
     super.dispose();
@@ -148,30 +165,31 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
           );
         }
         var _comicInfo = snapshot.data!;
-        var theme = Theme.of(context);
-        var _tabs = <Widget>[
-          Tab(text: tr('screen.comic_info.chapter') + ' (${_comicInfo.epsCount})'),
-          Tab(text: tr('screen.comic_info.comment') + ' (${_comicInfo.commentsCount})'),
-          Tab(text: tr('screen.comic_info.recommend')),
+        final tabLabels = [
+          tr('screen.comic_info.chapter') + ' (${_comicInfo.epsCount})',
+          tr('screen.comic_info.comment') + ' (${_comicInfo.commentsCount})',
+          tr('screen.comic_info.recommend'),
         ];
         var _views = <Widget>[
           _buildEpWrap(_epListFuture, _comicInfo),
           CommentList(CommentMainType.COMIC, _comicInfo.id),
           Recommendation(comicId: _comicInfo.id),
         ];
-        return DefaultTabController(
-          length: _tabs.length,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(_comicInfo.title),
-              actions: [
-                _buildSubscribeAction(_subscribedFuture, _comicInfo),
-                _buildDownloadAction(_epListFuture, _comicInfo),
-              ],
-            ),
-            body: PikaListView(
+        return Scaffold(
+          body: Stack(
               children: [
-                ComicInfoCard(_comicInfo, linkItem: true),
+                Positioned.fill(
+                  top: detailBarCollapsedHeight(context),
+                  child: PikaListView(
+                    controller: _scroll,
+                    children: [
+                ComicInfoCard(
+                  comicSimpleFromInfo(_comicInfo),
+                  linkItem: true,
+                  viewsCount: _comicInfo.viewsCount,
+                  flat: true,
+                  showInteractions: false,
+                ),
                 ComicTagsCard(_comicInfo.tags),
                 ComicDescriptionCard(description: _comicInfo.description),
                 Container(
@@ -179,7 +197,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: theme.dividerColor,
+                        color: softDividerColor(context),
+                        width: 0.6,
                       ),
                     ),
                   ),
@@ -207,7 +226,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                                   _comicInfo.creator.name,
                                 );
                               },
-                              child: Text(
+                              child: CcText(
                                 _comicInfo.creator.name,
                                 style: const TextStyle(
                                   fontSize: 14,
@@ -247,7 +266,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                         onLongPress: () {
                           confirmCopy(context, _comicInfo.chineseTeam);
                         },
-                        child: Text(
+                        child: CcText(
                           _comicInfo.chineseTeam,
                           style: const TextStyle(
                             fontSize: 13,
@@ -258,27 +277,42 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     ],
                   ),
                 ),
-                Container(height: 5),
-                Container(
-                  height: 40,
-                  color: theme.colorScheme.secondary.withOpacity(.025),
-                  child: TabBar(
-                    tabs: _tabs,
-                    indicatorColor: theme.colorScheme.secondary,
-                    labelColor: theme.colorScheme.secondary,
-                    onTap: (val) async {
-                      setState(() {
-                        _tabIndex = val;
-                      });
-                    },
-                  ),
+                TextTabs(
+                  labels: tabLabels,
+                  index: _tabIndex,
+                  onChanged: (val) {
+                    setState(() {
+                      _tabIndex = val;
+                    });
+                  },
+                  equalWidth: true,
                 ),
-                Container(height: 15),
+                Container(height: 8),
                 _views[_tabIndex],
                 Container(height: 5),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ExpandingDetailBar(
+                    expanded: _titleExpanded,
+                    title: CcText(_comicInfo.title),
+                    actions: [
+                      ComicDetailActions(
+                        info: comicSimpleFromInfo(_comicInfo),
+                        liked: _comicInfo.isLiked,
+                        favourite: _comicInfo.isFavourite,
+                      ),
+                      _buildSubscribeAction(_subscribedFuture, _comicInfo),
+                      _buildDownloadAction(_epListFuture, _comicInfo),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
         );
       },
     );
@@ -315,6 +349,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
             } else {
               await method.removeSubscribed(_comicInfo.id);
             }
+            await updateSubscribed();
             setState(() {
               this._subscribedFuture = _loadSubscribed();
             });
@@ -403,7 +438,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                       _push(_comicInfo, _epList, e.order, null);
                     },
                     color: Colors.white,
-                    child: Text(
+                    child: CcText(
                       e.title,
                       style: const TextStyle(color: Colors.black),
                     ),

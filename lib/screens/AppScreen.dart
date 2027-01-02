@@ -8,7 +8,10 @@ import 'package:pikapika/screens/components/Badge.dart';
 import 'package:pikapika/screens/components/TimeoutLock.dart';
 import '../basic/Common.dart';
 import 'CategoriesScreen.dart';
+import 'ShelfScreen.dart';
 import 'SpaceScreen.dart';
+import 'components/AppNav.dart';
+import 'components/FloatingTabBar.dart';
 
 // MAIN UI 底部导航栏
 class AppScreen extends StatefulWidget {
@@ -19,11 +22,12 @@ class AppScreen extends StatefulWidget {
 }
 
 class _AppScreenState extends State<AppScreen> {
-  late StreamSubscription<String?> _linkSubscription;
+  late StreamSubscription<Uri> _linkSubscription;
 
   @override
   void initState() {
     versionEvent.subscribe(_onVersion);
+    shelfTabEvent.subscribe(_onShelfTab);
     _linkSubscription = linkSubscript(context);
     super.initState();
     Future.delayed(Duration.zero, () async {
@@ -35,9 +39,15 @@ class _AppScreenState extends State<AppScreen> {
   @override
   void dispose() {
     versionEvent.unsubscribe(_onVersion);
+    shelfTabEvent.unsubscribe(_onShelfTab);
     _linkSubscription.cancel();
     versionEvent.unsubscribe(_versionSub);
     super.dispose();
+  }
+
+  void _onShelfTab(ShelfTabEventArgs? args) {
+    if (!mounted) return;
+    _onItemTapped(1);
   }
 
   _versionSub(_) {
@@ -50,6 +60,7 @@ class _AppScreenState extends State<AppScreen> {
 
   static const List<Widget> _widgetOptions = <Widget>[
     CategoriesScreen(),
+    ShelfScreen(),
     SpaceScreen(),
   ];
 
@@ -63,31 +74,37 @@ class _AppScreenState extends State<AppScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final body = Scaffold(
+    final body = floatingTabShell(
+      context: context,
       body: IndexedStack(
         index: _selectedIndex,
         children: _widgetOptions,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        items: <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon:  const Icon(Icons.public),
-            label: tr('app.categories'),
+      index: _selectedIndex,
+      onChanged: _onItemTapped,
+      items: [
+        FloatingTabItem(
+          label: tr('app.browse'),
+          icon: const Icon(Icons.public),
+          activeIcon: const Icon(Icons.public),
+        ),
+        FloatingTabItem(
+          label: tr('app.shelf'),
+          icon: const Icon(Icons.collections_bookmark_outlined),
+          activeIcon: const Icon(Icons.collections_bookmark),
+        ),
+        FloatingTabItem(
+          label: tr('app.my'),
+          icon: Badged(
+            badge: latestVersion() == null ? null : "1",
+            child: const Icon(Icons.face),
           ),
-          BottomNavigationBarItem(
-            icon: Badged(
-              child: const Icon(Icons.face),
-              badge: latestVersion() == null ? null : "1",
-            ),
-            label: tr('app.my'),
+          activeIcon: Badged(
+            badge: latestVersion() == null ? null : "1",
+            child: const Icon(Icons.face),
           ),
-        ],
-        currentIndex: _selectedIndex,
-        iconSize: 20,
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        onTap: _onItemTapped,
-      ),
+        ),
+      ],
     );
     return TimeoutLock(child: willPop(body));
   }

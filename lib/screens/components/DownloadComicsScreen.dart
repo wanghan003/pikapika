@@ -33,10 +33,12 @@ class _DownloadComicsScreenState extends State<DownloadComicsScreen> {
     super.dispose();
   }
 
-  void _onMessageChange(event) {
-    setState(() {
-      exportMessage = event;
-    });
+  void _onMessageChange(AppEvent event) {
+    if (event case AppEvent_Export(:final message)) {
+      setState(() {
+        exportMessage = message;
+      });
+    }
   }
 
   @override

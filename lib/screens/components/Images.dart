@@ -8,7 +8,6 @@ import 'package:pikapika/basic/Method.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:pikapika/basic/config/ImageAddress.dart';
 import 'dart:io';
-import 'dart:ui' as ui show Codec, ImageDecoder;
 import 'dart:ui' as ui;
 
 import '../../basic/config/IconLoading.dart';
@@ -23,12 +22,12 @@ class ResourceFileImageProvider
   ResourceFileImageProvider(this.path, {this.scale = 1.0});
 
   @override
-  ImageStreamCompleter load(
+  ImageStreamCompleter loadImage(
     ResourceFileImageProvider key,
     ImageDecoderCallback decode,
   ) {
     return MultiFrameImageStreamCompleter(
-      codec: _loadAsync(key, decode),
+      codec: _loadAsync(key),
       scale: key.scale,
     );
   }
@@ -39,11 +38,9 @@ class ResourceFileImageProvider
     return SynchronousFuture<ResourceFileImageProvider>(this);
   }
 
-  Future<ui.Codec> _loadAsync(ResourceFileImageProvider key, ImageDecoderCallback decode) async {
+  Future<ui.Codec> _loadAsync(ResourceFileImageProvider key) async {
     assert(key == this);
-    final bytes = await File(path).readAsBytes();
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    return decode(buffer);
+    return ui.instantiateImageCodec(await File(path).readAsBytes());
   }
 
   @override
@@ -68,16 +65,17 @@ class ResourceDownloadFileImageProvider
     extends ImageProvider<ResourceDownloadFileImageProvider> {
   final String path;
   final double scale;
+  final bool process;
 
-  ResourceDownloadFileImageProvider(this.path, {this.scale = 1.0});
+  ResourceDownloadFileImageProvider(this.path, {this.scale = 1.0, this.process = false});
 
   @override
-  ImageStreamCompleter load(
+  ImageStreamCompleter loadImage(
     ResourceDownloadFileImageProvider key,
     ImageDecoderCallback decode,
   ) {
     return MultiFrameImageStreamCompleter(
-      codec: _loadAsync(key, decode),
+      codec: _loadAsync(key),
       scale: key.scale,
     );
   }
@@ -88,22 +86,21 @@ class ResourceDownloadFileImageProvider
     return SynchronousFuture<ResourceDownloadFileImageProvider>(this);
   }
 
-  Future<ui.Codec> _loadAsync(ResourceDownloadFileImageProvider key, ImageDecoderCallback decode) async {
+  Future<ui.Codec> _loadAsync(ResourceDownloadFileImageProvider key) async {
     assert(key == this);
-    final bytes = await File(await method.downloadImagePath(path)).readAsBytes();
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    return decode(buffer);
+    return ui.instantiateImageCodec(
+        await File(await method.downloadImagePath(path, process: process, reading: '')).readAsBytes());
   }
 
   @override
   bool operator ==(dynamic other) {
     if (other.runtimeType != runtimeType) return false;
     final ResourceDownloadFileImageProvider typedOther = other;
-    return path == typedOther.path && scale == typedOther.scale;
+    return path == typedOther.path && scale == typedOther.scale && process == typedOther.process;
   }
 
   @override
-  int get hashCode => Object.hash(path, scale);
+  int get hashCode => Object.hash(path, scale, process);
 
   @override
   String toString() => '$runtimeType('
@@ -118,16 +115,17 @@ class ResourceRemoteImageProvider
   final String fileServer;
   final String path;
   final double scale;
+  final bool process;
 
-  ResourceRemoteImageProvider(this.fileServer, this.path, {this.scale = 1.0});
+  ResourceRemoteImageProvider(this.fileServer, this.path, {this.scale = 1.0, this.process = false});
 
   @override
-  ImageStreamCompleter load(
+  ImageStreamCompleter loadImage(
     ResourceRemoteImageProvider key,
     ImageDecoderCallback decode,
   ) {
     return MultiFrameImageStreamCompleter(
-      codec: _loadAsync(key, decode),
+      codec: _loadAsync(key),
       scale: key.scale,
     );
   }
@@ -138,12 +136,10 @@ class ResourceRemoteImageProvider
     return SynchronousFuture<ResourceRemoteImageProvider>(this);
   }
 
-  Future<ui.Codec> _loadAsync(ResourceRemoteImageProvider key, ImageDecoderCallback decode) async {
+  Future<ui.Codec> _loadAsync(ResourceRemoteImageProvider key) async {
     assert(key == this);
-    var downloadTo = await method.remoteImageData(fileServer, path);
-    final bytes = await File(downloadTo.finalPath).readAsBytes();
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    return decode(buffer);
+    var downloadTo = await method.remoteImageData(fileServer, path, process: process, reading: '');
+    return ui.instantiateImageCodec(await File(downloadTo.finalPath).readAsBytes());
   }
 
   @override
@@ -152,11 +148,12 @@ class ResourceRemoteImageProvider
     final ResourceRemoteImageProvider typedOther = other;
     return fileServer == typedOther.fileServer &&
         path == typedOther.path &&
-        scale == typedOther.scale;
+        scale == typedOther.scale &&
+        process == typedOther.process;
   }
 
   @override
-  int get hashCode => Object.hash(fileServer, path, scale);
+  int get hashCode => Object.hash(fileServer, path, scale, process);
 
   @override
   String toString() => '$runtimeType('
@@ -184,7 +181,13 @@ class DownloadImage extends StatefulWidget {
 }
 
 class _DownloadImageState extends State<DownloadImage> {
-  late final Future<String> _future = method.downloadImagePath(widget.path);
+  late Future<String> _future = method.downloadImagePath(widget.path);
+
+  void _retry() {
+    setState(() {
+      _future = method.downloadImagePath(widget.path);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +196,7 @@ class _DownloadImageState extends State<DownloadImage> {
       widget.width,
       widget.height,
       context: context,
+      onRetry: _retry,
     );
   }
 }
@@ -226,12 +230,18 @@ class _RemoteImageState extends State<RemoteImage> {
   void initState() {
     _mock = widget.fileServer == "" ||
         (widget.fileServer.contains(".xyz/") && currentImageAddress() < 0);
-    if (!_mock) {
-      _future = method
-          .remoteImageData(widget.fileServer, widget.path)
-          .then((value) => value.finalPath);
-    }
+    if (!_mock) _future = _load();
     super.initState();
+  }
+
+  Future<String> _load() => method
+      .remoteImageData(widget.fileServer, widget.path)
+      .then((value) => value.finalPath);
+
+  void _retry() {
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -245,19 +255,22 @@ class _RemoteImageState extends State<RemoteImage> {
       widget.height,
       fit: widget.fit,
       context: context,
+      onRetry: _retry,
     );
   }
 }
 
 Widget pathFutureImage(Future<String> future, double? width, double? height,
-    {BoxFit fit = BoxFit.cover, BuildContext? context}) {
+    {BoxFit fit = BoxFit.cover, BuildContext? context, VoidCallback? onRetry}) {
   return FutureBuilder(
       future: future,
       builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
         if (snapshot.hasError) {
           print("${snapshot.error}");
           print("${snapshot.stackTrace}");
-          return buildError(width, height);
+          if (snapshot.connectionState == ConnectionState.done) {
+            return buildError(width, height, error: snapshot.error, onRetry: onRetry);
+          }
         }
         if (snapshot.connectionState != ConnectionState.done) {
           return buildLoading(width, height);
@@ -309,22 +322,117 @@ Widget buildMock(double? width, double? height) {
   return GestureDetector(onLongPress: () {}, child: widget);
 }
 
-Widget buildError(double? width, double? height) {
-  double? size;
-  if (width != null && height != null) {
-    size = width < height ? width : height;
-  }
+/// 去掉异常类型前缀，只留给用户看的内容。
+String errorText(Object error) {
+  var text = '$error'.trim();
+  final wrapped = RegExp(r'^\w*(?:Exception|Error)\((.*)\)$', dotAll: true).firstMatch(text);
+  if (wrapped != null) text = wrapped.group(1)!;
+  text = text.replaceFirst(RegExp(r'^\w*(?:Exception|Error): '), '');
+  final trace = text.indexOf('\n\nStack backtrace');
+  return (trace < 0 ? text : text.substring(0, trace)).trim();
+}
+
+/// 出错的位置显示具体原因和重试按钮。位置太小（封面）时只显示图标。
+Widget buildError(double? width, double? height, {Object? error, VoidCallback? onRetry}) {
   return SizedBox(
     width: width,
     height: height,
-    child: Center(
-      child: Icon(
-        Icons.error_outline,
-        size: size,
-        color: Colors.grey,
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final shortest = constraints.biggest.shortestSide;
+        final roomy = shortest.isInfinite || shortest >= 160;
+        final Widget child;
+        if (error == null || !roomy) {
+          child = Icon(
+            Icons.error_outline,
+            size: shortest.isInfinite ? null : shortest.clamp(0.0, 48.0),
+            color: Colors.grey,
+          );
+        } else {
+          child = Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 36, color: Colors.grey),
+                const SizedBox(height: 10),
+                Text(
+                  errorText(error),
+                  textAlign: TextAlign.center,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey, fontSize: 13),
+                ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 4),
+                  // 只有图标可点，其余位置仍归阅读器的点击翻页和菜单。
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onRetry,
+                    child: const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Icon(Icons.refresh, size: 28, color: Colors.grey),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
+        return Center(child: child);
+      },
     ),
   );
+}
+
+/// 失败后可以重试的图片。
+class RetryImage extends StatefulWidget {
+  final ImageProvider image;
+  final double? width;
+  final double? height;
+  final BoxFit? fit;
+  final FilterQuality filterQuality;
+
+  /// 点重试时额外要做的事。
+  final VoidCallback? onRetry;
+
+  const RetryImage({
+    required this.image,
+    this.width,
+    this.height,
+    this.fit,
+    this.filterQuality = FilterQuality.medium,
+    this.onRetry,
+    super.key,
+  });
+
+  @override
+  State<RetryImage> createState() => _RetryImageState();
+}
+
+class _RetryImageState extends State<RetryImage> {
+  int _round = 0;
+
+  Future<void> _retry() async {
+    await widget.image.evict();
+    if (!mounted) return;
+    widget.onRetry?.call();
+    setState(() => _round++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Image(
+      key: ValueKey(_round),
+      image: widget.image,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      filterQuality: widget.filterQuality,
+      errorBuilder: (context, error, stack) =>
+          buildError(widget.width, widget.height, error: error, onRetry: _retry),
+    );
+  }
 }
 
 Widget buildLoading(double? width, double? height) {
@@ -346,15 +454,16 @@ Widget buildLoading(double? width, double? height) {
 }
 
 Widget buildFile(String file, double? width, double? height,
-    {BoxFit fit = BoxFit.cover, BuildContext? context}) {
+    {BoxFit fit = BoxFit.cover, BuildContext? context, bool gapless = false}) {
   var image = Image(
     image: ResourceFileImageProvider(file),
     width: width,
     height: height,
+    gaplessPlayback: gapless,
     errorBuilder: (a, b, c) {
       print("$b");
       print("$c");
-      return buildError(width, height);
+      return buildError(width, height, error: b);
     },
     fit: fit,
   );

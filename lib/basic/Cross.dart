@@ -1,14 +1,13 @@
 /// 与平台交互的操作
 import 'dart:io';
 
-import 'package:clipboard/clipboard.dart';
+import 'package:flutter/services.dart';
 import 'package:pikapika/i18.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:gal/gal.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/config/CopySkipConfirm.dart';
-import 'package:pikapika/basic/config/Platform.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'Method.dart';
@@ -16,7 +15,7 @@ import 'config/ChooserRoot.dart';
 
 /// 复制内容到剪切板
 void copyToClipBoard(BuildContext context, String string) {
-  FlutterClipboard.copy(string);
+  Clipboard.setData(ClipboardData(text: string));
   defaultToast(
     context,
     tr('app.copied_to_clipboard'),
@@ -24,17 +23,15 @@ void copyToClipBoard(BuildContext context, String string) {
 }
 
 void copyToClipBoardTips(BuildContext context, String string) {
-  FlutterClipboard.copy(string);
+  Clipboard.setData(ClipboardData(text: string));
   defaultToast(context, tr('app.copied_to_clipboard') + " :\n$string");
 }
 
 /// 打开web页面
 Future<dynamic> openUrl(String url) async {
-  if (await canLaunch(url)) {
-    await launch(
-      url,
-      forceSafariVC: false,
-    );
+  final parsed = Uri.parse(url);
+  if (await canLaunchUrl(parsed)) {
+    await launchUrl(parsed, mode: LaunchMode.externalApplication);
   }
 }
 
@@ -79,13 +76,7 @@ Future<dynamic> saveImageQuiet(String path, BuildContext context) async {
 }
 
 Future<dynamic> _saveImageAndroid(String path, BuildContext context) async {
-  late bool g;
-  if (androidVersion < 30) {
-    g = await Permission.storage.request().isGranted;
-  } else {
-    g = await Permission.manageExternalStorage.request().isGranted;
-  }
-  if (!g) {
+  if (!await Gal.requestAccess()) {
     return;
   }
   return method.androidSaveFileToImage(path);

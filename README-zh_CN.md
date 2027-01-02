@@ -77,21 +77,18 @@ VPN->代理->分流, 这三个功能如果同时设置, 您会在您手机的VPN
 
 ### 多平台适配
 
-这个应用程序使用golang和dart(flutter)作为主要语言, 可以兼容Windows, linux, MacOS, Android, IOS
+界面使用 Dart (Flutter)。业务使用 Rust，通过 [flutter_rust_bridge](https://github.com/fzyzcjy/flutter_rust_bridge) 生成绑定。Windows、macOS、Linux、Android、iOS 使用同一套 Flutter 嵌入。
 
-使用了不同的框架桥接到桌面和移动平台上
+相册、刷新率、音量键、生物识别和数据目录仍由各平台的 MethodChannel 提供。
 
-- go-flutter => Windows / MacOS / Linux
-- gomobile => Android / IOS
-
-![平台](images/platforms.png)
+![平台](images/technologies.png)
 
 ### 构建环境
 
-(桌面端/移动端)
-
-- [golang](https://golang.org/) (1.17/1.18)
-- [flutter](https://flutter.dev/) (2.10.3/3.7.3)
+- [Flutter](https://flutter.dev/) 3.38.4（Dart 3.10 或更高）
+- [Rust](https://www.rust-lang.org/) stable
+- flutter_rust_bridge 2.12.0
+- 核心后端：构建前需将 `ComicSparks/pikapika-core` 检出到本仓库的 `rust/` 目录（CI 使用 `CORE_TOKEN` 密钥）；本仓库不包含 Rust 核心源码。
 
 ## 请您遵守使用规则
 
