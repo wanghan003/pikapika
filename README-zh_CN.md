@@ -85,7 +85,7 @@ VPN->代理->分流, 这三个功能如果同时设置, 您会在您手机的VPN
 
 ### 构建环境
 
-- [Flutter](https://flutter.dev/) 3.38.4（Dart 3.10 或更高）
+- [Flutter](https://flutter.dev/) 3.50.4（Dart 3.14 或更高）
 - [Rust](https://www.rust-lang.org/) stable
 - flutter_rust_bridge 2.12.0
 - 核心后端：构建前需将 `ComicSparks/pikapika-core` 检出到本仓库的 `rust/` 目录（CI 使用 `CORE_TOKEN` 密钥）；本仓库不包含 Rust 核心源码。

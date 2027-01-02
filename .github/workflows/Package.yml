@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: "3.38.4"
+  FLUTTER_VERSION: "3.50.4"
 
 jobs:
   ci-pass:
@@ -98,7 +98,7 @@ jobs:
           cache: true
 
       # The stable release manifest only lists an x64 SDK, so flutter-action
-      # cannot resolve 3.38.4 for arm64. The engine artifacts exist; install
+      # cannot resolve 3.50.4 for arm64. The engine artifacts exist; install
       # the tagged tree and let the tool fetch the arm64 SDK itself.
       - name: Setup Flutter (linux-arm64)
         if: matrix.target == 'linux-arm64'
