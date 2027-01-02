@@ -125,7 +125,7 @@ APP_BUILD_GRADLE = '''plugins {
 }
 
 android {
-    namespace 'opensource.pic2acg'
+    namespace 'opensource.pikapika.lurisan'
     compileSdk flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
@@ -139,7 +139,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "opensource.pic2acg"
+        applicationId "opensource.pikapika.lurisan"
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutter.versionCode

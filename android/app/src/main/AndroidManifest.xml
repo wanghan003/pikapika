@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="opensource.pic2acg">
+    package="opensource.pikapika.lurisan">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -23,7 +23,7 @@
         android:label="pic2acg"
         android:requestLegacyExternalStorage="true">
         <activity
-            android:name="opensource.pic2acg.MainActivity"
+            android:name="opensource.pikapika.lurisan.MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:exported="true"
             android:hardwareAccelerated="true"

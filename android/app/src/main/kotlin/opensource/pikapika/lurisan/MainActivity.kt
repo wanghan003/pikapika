@@ -1,4 +1,4 @@
-package opensource.pic2acg
+package opensource.pikapika.lurisan
 
 import android.content.ContentValues
 import android.graphics.Bitmap
